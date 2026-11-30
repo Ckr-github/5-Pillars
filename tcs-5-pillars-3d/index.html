@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TCS 5 Pillars: Transformation Quest 3D</title>
+</head>
+<body>
+  <div id="renderHost"></div>
+  <div id="toastArea"></div>
+
+  <!-- MAX Pet Floating 3D-Projected Speech Bubble -->
+  <div id="maxBubble" class="max-bubble hidden"></div>
+
+  <!-- 3D Vortex Portal Warp Overlay -->
+  <div id="warpOverlay">
+    <div class="warp-ring"></div>
+    <div class="pill-tag" style="margin-bottom:10px;">Dimensional Vortex Warp</div>
+    <h2 id="warpTitle" style="margin:0 0 6px; font-size:28px;">Entering Portal...</h2>
+    <p id="warpSub" style="margin:0; color:#cbd5e1; font-size:14px;"></p>
+  </div>
+
+  <!-- 1. TITLE SCREEN -->
+  <div id="screenTitle" class="overlay-screen">
+    <div class="title-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <span class="pill-tag">tcs^AI · Open-World 3D Quest</span>
+        <button id="btnTitleAudio" class="btn btn-sm">🔊 Sound: ON</button>
+      </div>
+      <h1 class="title-h1">TCS 5 Pillars: Transformation Quest 3D</h1>
+      <p style="color:#cbd5e1; font-size:14px; line-height:1.6; margin:0 0 20px;">
+        Explore the living TCS Grand Concourse, step into <strong>5 Dimensional Portals</strong> with
+        <strong>MAX</strong>, and master TCS’s AI-led transformation through action gameplay and real-world choices.
+      </p>
+      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <button id="btnEnterCampus" class="btn btn-primary" style="padding:12px 26px; font-size:15px;">▶ ENTER CAMPUS</button>
+        <button id="btnReplayIntro" class="btn hidden">↺ REPLAY INTRO</button>
+        <button id="btnResetSave" class="btn btn-danger hidden">🗑️ Reset Progress</button>
+      </div>
+      <div style="margin-top:14px; font-size:12px; color:#94a3b8; font-weight:600;">Press ENTER to begin</div>
+    </div>
+  </div>
+
+  <!-- 2. 5-SCENE INTRO CINEMATIC -->
+  <div id="screenIntro" class="hidden">
+    <div class="intro-top">
+      <div class="scene-pills">
+        <span id="introSceneTag">STORY SCENE 1 OF 5</span>
+        <div id="introDots" style="display:flex; gap:5px; margin-left:6px;"></div>
+      </div>
+      <button id="btnSkipIntro" class="btn btn-sm">Skip Intro ⟫</button>
+    </div>
+    <div class="intro-caption-box">
+      <div id="introTitle" style="font-size:12.5px; font-weight:800; color:#38bdf8; text-transform:uppercase; letter-spacing:0.06em;"></div>
+      <p id="introCaption" style="font-size:15.5px; line-height:1.52; margin:6px 0 12px;"></p>
+      <div style="display:flex; justify-content:flex-end;">
+        <button id="btnIntroNext" class="btn btn-primary btn-sm">Continue →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 3D PEDESTAL ROLE & HERO SELECTOR -->
+  <div id="screenRole" class="hidden">
+    <div style="pointer-events:none;"></div>
+    <div class="role-panel">
+      <span class="pill-tag">Step 3 · Hero &amp; Role Calibration</span>
+      <h2 style="margin:8px 0 4px; font-size:21px;">Customize Your Hero &amp; Role</h2>
+      <p style="margin:0 0 10px; font-size:12.5px; color:#94a3b8;">
+        Your outfit updates live on the 3D Pedestal; every scenario adapts to your corporate role.
+      </p>
+
+      <label style="font-size:11.5px; font-weight:700; color:#cbd5e1;">Your Name</label>
+      <input id="inputPlayerName" class="field-input" type="text" placeholder="Enter your name" value="Alex Mercer" style="margin:4px 0 10px;" />
+
+      <label style="font-size:11.5px; font-weight:700; color:#cbd5e1;">Hero Outfit Style</label>
+      <div id="styleRow" class="style-row"></div>
+
+      <label style="font-size:11.5px; font-weight:700; color:#cbd5e1;">Select a Preset Role</label>
+      <div id="roleGrid" class="role-grid"></div>
+
+      <label style="font-size:11.5px; font-weight:700; color:#cbd5e1;">Or Enter Any Custom Role (e.g., Finance Lead, Cloud Architect, QA Lead)</label>
+      <input id="inputCustomRole" class="field-input" type="text" placeholder="Optional custom role title..." style="margin:4px 0 12px;" />
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        <span id="rolePreviewNote" style="font-size:11.5px; color:#7dd3fc; font-weight:600;"></span>
+        <button id="btnConfirmRole" class="btn btn-primary">Launch Into Hub →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. SKY DESCENT SKIP -->
+  <div id="descentHud" class="hidden">
+    <button id="btnSkipDescent" class="btn btn-primary">Skip Descent ⟫</button>
+  </div>
+
+  <!-- MINIMAL 90% OPEN VIEWPORT HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-row-top">
+      <!-- Top-Left: Profile, XP, Coins & 3-Item Quest Checklist -->
+      <div class="hud-cluster" style="max-width:278px;">
+        <div class="hud-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <div>
+              <div id="hudName" style="font-weight:800; font-size:13.5px;">Alex Mercer</div>
+              <div id="hudRole" style="font-size:11px; color:#7dd3fc; font-weight:600;">Software Developer</div>
+            </div>
+            <div style="text-align:right;">
+              <div id="hudRank" style="font-size:10.5px; font-weight:800; color:#fde68a;">EXPLORER</div>
+              <div id="hudXp" style="font-size:11px; color:#cbd5e1;">0 XP · 🪙 60</div>
+            </div>
+          </div>
+          <div class="xp-bar"><div id="hudXpFill" class="xp-fill" style="width:4%"></div></div>
+          <div id="hudChecklist" class="quest-list"></div>
+        </div>
+      </div>
+
+      <!-- Top-Center: Zone & Concept Banner + Milestone Pop-Out + Objective + Quick Hub -->
+      <div class="hud-center">
+        <div class="zone-pill">
+          <span id="hudZonePill">TCS GRAND CONCOURSE</span>
+          <button id="btnQuickHub" class="btn btn-sm hidden" style="padding:3px 9px; font-size:11px;">🏛️ Hub</button>
+        </div>
+        <div id="hudSeals" class="seal-row"></div>
+        <div id="hudObjective" class="obj-badge hidden"></div>
+        <div id="hudMilestone" class="milestone-pill hidden"></div>
+      </div>
+
+      <!-- Top-Right: 4 Mission Meters, Toolkit, 3x5 Codex, Audio & Radar -->
+      <div class="hud-cluster" style="align-items:flex-end;">
+        <div class="hud-card" style="padding:8px 10px;">
+          <div class="meters-row">
+            <div class="meter-chip" title="Business Value & ROI"><span>ROI</span><span id="mRoi" class="meter-val">50</span></div>
+            <div class="meter-chip" title="Enterprise Adoption"><span>ADP</span><span id="mAdp" class="meter-val">50</span></div>
+            <div class="meter-chip" title="Governance & Trust"><span>TRS</span><span id="mTrs" class="meter-val">50</span></div>
+            <div class="meter-chip" title="Delivery Velocity"><span>VEL</span><span id="mVel" class="meter-val">50</span></div>
+          </div>
+          <div class="hud-right-tools">
+            <button id="btnToolkit" class="btn btn-sm btn-gold">🧰 Toolkit</button>
+            <button id="btnCodex" class="btn btn-sm">3×5 Codex</button>
+            <button id="btnHall" class="btn btn-sm">🏆 Hall</button>
+            <button id="btnHudAudio" class="btn btn-sm">🔊</button>
+          </div>
+        </div>
+        <div class="radar-wrap"><canvas id="radarCanvas" width="106" height="106"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Bottom Row: Controls Tip, Floating Action Pill, Touch D-Pad -->
+    <div class="hud-row-bottom">
+      <div class="hud-card" style="font-size:11.5px; color:#cbd5e1;">
+        <strong>WASD</strong> Move · <strong>SPACE</strong> Jump · <strong>Drag</strong> Orbit · <strong>E</strong> Interact
+      </div>
+
+      <div style="display:flex; gap:10px; align-items:center;">
+        <button id="hudActionBtn" class="prompt-pill hidden"></button>
+        <button id="hudPulseBtn" class="prompt-pill hidden" style="background:linear-gradient(135deg,#06b6d4,#0284c7);">⚡ [F] MAX AI Pulse</button>
+      </div>
+
+      <div class="dpad" aria-label="Touch Movement Controls">
+        <div></div><button class="dpad-btn" data-dir="up">▲</button><div></div>
+        <button class="dpad-btn" data-dir="left">◀</button>
+        <button id="btnTouchJump" class="dpad-btn" style="font-size:10px; background:rgba(2,132,199,0.72);">JMP</button>
+        <button class="dpad-btn" data-dir="right">▶</button>
+        <div></div><button class="dpad-btn" data-dir="down">▼</button><div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOCUSED DIALOGUE / BRANCHING SITUATION DRAWER -->
+  <div id="dialogueOverlay" class="hidden">
+    <div class="dialogue-card">
+      <div class="dlg-header">
+        <span id="dlgSpeaker" class="dlg-speaker">MAX · AI Companion</span>
+        <span id="dlgPage" class="dlg-page">1 / 2</span>
+      </div>
+      <p id="dlgText" class="dlg-text"></p>
+      <div id="dlgChoices" class="dlg-choices hidden"></div>
+      <div id="dlgNav" style="display:flex; justify-content:space-between; align-items:center;">
+        <button id="btnDlgSkip" class="btn btn-sm">Skip</button>
+        <button id="btnDlgNext" class="btn btn-primary btn-sm">Continue →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MEDIA LOUNGE / TOOLKIT / CODEX / HALL / CERTIFICATE MODAL -->
+  <div id="panelModal" class="hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="modalTitle" style="margin:0; font-size:18px;">Console</h3>
+        <button id="btnModalClose" class="btn btn-sm">✕ Esc</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

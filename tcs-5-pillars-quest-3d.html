@@ -1,0 +1,3046 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>TCS 5 Pillars: Transformation Quest 3D — Portal Worlds Edition</title>
+<style>
+  :root {
+    --glass-dark: rgba(11, 19, 36, 0.84);
+    --glass-card: rgba(17, 29, 54, 0.88);
+    --border-cyan: rgba(56, 189, 248, 0.36);
+    --ink-light: #f1f5f9;
+    --ink-muted: #94a3b8;
+    --cyan: #06e6ff;
+    --gold: #f59e0b;
+    --emerald: #10b981;
+    --rose: #f43f5e;
+    --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; user-select: none; }
+  input, textarea { user-select: text; }
+
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    font-family: var(--font-ui); background: #0f2942; color: var(--ink-light);
+  }
+
+  #renderHost { position: fixed; inset: 0; z-index: 1; overflow: hidden; }
+  #renderHost canvas { display: block; width: 100%; height: 100%; }
+  .hidden { display: none !important; }
+
+  /* Buttons */
+  .btn {
+    appearance: none; border: 1px solid rgba(148, 163, 184, 0.35);
+    background: rgba(15, 23, 42, 0.82); color: #f8fafc;
+    font-family: var(--font-ui); font-weight: 600; font-size: 13px;
+    padding: 9px 15px; border-radius: 11px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    transition: transform .15s ease, border-color .15s ease, background .15s ease;
+    backdrop-filter: blur(10px);
+  }
+  .btn:hover:not(:disabled) { transform: translateY(-1px); border-color: #38bdf8; background: rgba(30, 41, 59, 0.94); }
+  .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  .btn-primary {
+    background: linear-gradient(135deg, #0284c7, #4f46e5);
+    border-color: rgba(125, 211, 252, 0.7); color: #fff;
+    box-shadow: 0 8px 22px rgba(2, 132, 199, 0.36);
+  }
+  .btn-gold {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    border-color: #fde68a; color: #0f172a; font-weight: 700;
+  }
+  .btn-emerald {
+    background: linear-gradient(135deg, #10b981, #059669);
+    border-color: #a7f3d0; color: #042f2e; font-weight: 700;
+  }
+  .btn-danger {
+    background: rgba(190, 18, 60, 0.85); border-color: rgba(253, 164, 175, 0.5); color: #fff;
+  }
+  .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 9px; }
+
+  .pill-tag {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px;
+    border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em;
+    text-transform: uppercase; background: rgba(6, 230, 255, 0.14);
+    color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4);
+  }
+
+  /* Dimensional Warp Overlay */
+  #warpOverlay {
+    position: fixed; inset: 0; z-index: 70; pointer-events: none;
+    background: radial-gradient(circle, rgba(14,165,233,0.92), rgba(11,17,32,0.98));
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    opacity: 0; transition: opacity .34s ease;
+  }
+  #warpOverlay.active { opacity: 1; pointer-events: auto; }
+
+  /* Title Screen */
+  .overlay-screen {
+    position: fixed; inset: 0; z-index: 30;
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .title-card {
+    max-width: 630px; width: 100%; padding: 32px 34px; border-radius: 24px;
+    background: rgba(15, 25, 48, 0.84); backdrop-filter: blur(22px);
+    border: 1.5px solid rgba(125, 211, 252, 0.42);
+    box-shadow: 0 26px 64px rgba(2, 6, 23, 0.55); text-align: center;
+  }
+  .title-h1 {
+    font-size: clamp(25px, 3.8vw, 36px); font-weight: 800; margin: 14px 0 8px; line-height: 1.14;
+    background: linear-gradient(120deg, #f8fafc, #38bdf8 55%, #fbbf24);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+
+  /* 5-Scene Intro Cinematic */
+  #screenIntro {
+    position: fixed; inset: 0; z-index: 32; pointer-events: none;
+    display: flex; flex-direction: column; justify-content: space-between; padding: 22px;
+  }
+  .intro-top { display: flex; justify-content: space-between; align-items: center; pointer-events: auto; }
+  .scene-pills {
+    display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px;
+    background: var(--glass-dark); backdrop-filter: blur(12px);
+    border: 1px solid var(--border-cyan); font-size: 11.5px; font-weight: 700;
+  }
+  .scene-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.28); }
+  .scene-dot.active { background: #38bdf8; width: 20px; border-radius: 999px; box-shadow: 0 0 10px #38bdf8; }
+  .scene-dot.done { background: #10b981; }
+  .intro-caption-box {
+    max-width: 740px; width: 100%; margin: 0 auto 10px; padding: 18px 24px;
+    border-radius: 18px; background: var(--glass-dark); backdrop-filter: blur(18px);
+    border: 1px solid var(--border-cyan); pointer-events: auto;
+  }
+
+  /* 3D Pedestal Role & Hero Selector */
+  #screenRole {
+    position: fixed; inset: 0; z-index: 34;
+    display: grid; grid-template-columns: minmax(260px, 0.85fr) minmax(360px, 1.15fr);
+    align-items: center; padding: 24px 32px; gap: 22px; pointer-events: none;
+  }
+  @media (max-width: 900px) { #screenRole { grid-template-columns: 1fr; overflow-y: auto; align-items: end; } }
+  .role-panel {
+    grid-column: 2; pointer-events: auto; max-height: 90vh; overflow-y: auto;
+    background: rgba(13, 22, 44, 0.90); backdrop-filter: blur(22px);
+    border: 1.5px solid var(--border-cyan); border-radius: 22px; padding: 22px 24px;
+    box-shadow: 0 24px 60px rgba(2, 6, 23, 0.6);
+  }
+  @media (max-width: 900px) { .role-panel { grid-column: 1; } }
+
+  .style-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 12px; }
+  .role-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px 0 12px; }
+  .pick-card {
+    padding: 9px 11px; border-radius: 11px; text-align: left; cursor: pointer;
+    border: 1.5px solid rgba(148, 163, 184, 0.25); background: rgba(20, 32, 62, 0.72);
+    color: #f8fafc; transition: all .15s ease;
+  }
+  .pick-card:hover { border-color: #38bdf8; }
+  .pick-card.active { border-color: #06e6ff; background: rgba(14, 165, 233, 0.22); box-shadow: 0 0 0 2px rgba(6, 230, 255, 0.22); }
+  .field-input {
+    width: 100%; padding: 9px 12px; border-radius: 10px;
+    border: 1.5px solid rgba(148, 163, 184, 0.3); background: rgba(9, 15, 32, 0.88);
+    font-size: 13.5px; color: #f8fafc; outline: none; font-family: var(--font-ui);
+  }
+  .field-input:focus { border-color: #38bdf8; }
+
+  #descentHud { position: fixed; bottom: 26px; right: 26px; z-index: 35; }
+
+  /* Minimal 90% Open Viewport HUD */
+  #hud {
+    position: fixed; inset: 0; z-index: 20; pointer-events: none;
+    padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .hud-row-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .hud-cluster { pointer-events: auto; display: flex; flex-direction: column; gap: 8px; }
+  .hud-card {
+    background: var(--glass-dark); backdrop-filter: blur(14px);
+    border: 1px solid var(--border-cyan); border-radius: 14px;
+    padding: 9px 12px; box-shadow: 0 10px 26px rgba(2, 6, 23, 0.35);
+  }
+  .xp-bar { height: 6px; border-radius: 999px; background: rgba(255,255,255,0.14); overflow: hidden; margin-top: 5px; }
+  .xp-fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #10b981); transition: width .35s ease; }
+  .quest-list { display: grid; gap: 4px; margin-top: 6px; font-size: 11.5px; }
+  .quest-item { display: flex; align-items: center; gap: 6px; color: #cbd5e1; }
+  .quest-item.done { color: #6ee7b7; text-decoration: line-through; opacity: 0.85; }
+
+  .hud-center { display: flex; flex-direction: column; align-items: center; gap: 7px; pointer-events: none; }
+  .zone-pill {
+    pointer-events: auto; padding: 6px 15px; border-radius: 999px;
+    background: var(--glass-dark); backdrop-filter: blur(14px);
+    border: 1px solid var(--border-cyan); font-size: 11.5px; font-weight: 700;
+    letter-spacing: 0.05em; text-transform: uppercase; display: flex; align-items: center; gap: 8px;
+  }
+  .seal-row { pointer-events: auto; display: flex; gap: 6px; align-items: center; }
+  .seal-btn {
+    width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid rgba(148,163,184,0.4);
+    background: rgba(15, 23, 42, 0.85); color: #cbd5e1; font-size: 11px; font-weight: 800;
+    cursor: pointer; display: grid; place-items: center; transition: transform .15s ease;
+  }
+  .seal-btn:hover { transform: scale(1.1); }
+  .seal-btn.open { border-color: #38bdf8; color: #7dd3fc; }
+  .seal-btn.done { border-color: #10b981; background: rgba(16,185,129,0.28); color: #a7f3d0; }
+
+  .meters-row { display: flex; gap: 5px; align-items: center; justify-content: flex-end; }
+  .meter-chip {
+    display: flex; flex-direction: column; align-items: center; min-width: 42px;
+    padding: 4px 6px; border-radius: 9px; background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.28); font-size: 10px; font-weight: 700;
+  }
+  .meter-val { font-size: 12px; color: #38bdf8; }
+  .hud-right-tools { display: flex; gap: 6px; align-items: center; justify-content: flex-end; margin-top: 6px; }
+  .radar-wrap {
+    width: 108px; height: 108px; border-radius: 50%; overflow: hidden; align-self: flex-end;
+    background: rgba(8, 15, 36, 0.88); border: 2px solid rgba(56, 189, 248, 0.55);
+  }
+
+  .hud-row-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+  .prompt-pill {
+    pointer-events: auto; padding: 9px 18px; border-radius: 999px; cursor: pointer;
+    background: linear-gradient(135deg, rgba(2, 132, 199, 0.96), rgba(79, 70, 229, 0.96));
+    border: 1.5px solid #bae6fd; color: #fff; font-size: 13px; font-weight: 700;
+    box-shadow: 0 10px 26px rgba(14, 165, 233, 0.45);
+    animation: floatPrompt 1.8s infinite ease-in-out;
+  }
+  @keyframes floatPrompt { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-3px)} }
+
+  .dpad {
+    pointer-events: auto; display: grid; grid-template-columns: repeat(3, 38px);
+    grid-template-rows: repeat(3, 38px); gap: 4px; opacity: 0.86;
+  }
+  .dpad-btn {
+    border-radius: 10px; border: 1px solid rgba(255,255,255,0.28);
+    background: rgba(15, 23, 42, 0.78); color: #fff; font-weight: 700; font-size: 14px;
+    cursor: pointer; display: grid; place-items: center; touch-action: none;
+  }
+  .dpad-btn:active { background: #0284c7; }
+
+  /* Focused Dialogue System */
+  #dialogueOverlay {
+    position: fixed; inset: 0; z-index: 45;
+    background: rgba(6, 12, 28, 0.34); backdrop-filter: blur(8px);
+    display: flex; align-items: flex-end; justify-content: center; padding: 22px;
+  }
+  .dialogue-card {
+    max-width: 780px; width: 100%; border-radius: 20px; padding: 20px 24px;
+    background: rgba(9, 15, 34, 0.93); backdrop-filter: blur(20px);
+    border: 1.5px solid rgba(56, 189, 248, 0.45);
+    box-shadow: 0 24px 60px rgba(2, 6, 23, 0.65);
+  }
+  .dlg-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .dlg-speaker { font-weight: 800; font-size: 13.5px; color: #38bdf8; }
+  .dlg-page { font-size: 11.5px; color: #94a3b8; font-weight: 700; }
+  .dlg-text { font-size: 15px; line-height: 1.55; color: #f1f5f9; margin: 0 0 14px; }
+  .dlg-choices { display: grid; gap: 8px; margin-bottom: 10px; }
+  .dlg-choice-btn {
+    text-align: left; justify-content: flex-start; padding: 11px 14px;
+    background: rgba(30, 41, 59, 0.85); border: 1px solid rgba(125, 211, 252, 0.32); line-height: 1.45;
+  }
+  .dlg-choice-btn:hover { background: rgba(14, 165, 233, 0.24); border-color: #38bdf8; }
+
+  /* Modal Console */
+  #panelModal {
+    position: fixed; inset: 0; z-index: 55;
+    background: rgba(6, 12, 28, 0.52); backdrop-filter: blur(10px);
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-box {
+    max-width: 860px; width: 100%; max-height: 90vh; overflow-y: auto;
+    border-radius: 22px; padding: 22px 24px;
+    background: rgba(10, 18, 40, 0.95); border: 1.5px solid var(--border-cyan);
+    box-shadow: 0 28px 70px rgba(2, 6, 23, 0.72);
+  }
+  .modal-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+  }
+  .card-dark {
+    background: var(--glass-card); border: 1px solid rgba(125, 211, 252, 0.24);
+    border-radius: 13px; padding: 13px;
+  }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 11px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 11px; }
+
+  /* Toast */
+  #toastArea {
+    position: fixed; top: 82px; left: 50%; transform: translateX(-50%);
+    z-index: 65; display: flex; flex-direction: column; gap: 7px; pointer-events: none;
+  }
+  .toast {
+    padding: 8px 17px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+    background: rgba(10, 18, 40, 0.94); border: 1.5px solid #38bdf8; color: #f8fafc;
+    box-shadow: 0 12px 28px rgba(2, 6, 23, 0.5);
+  }
+</style>
+</head>
+<body>
+  <div id="renderHost"></div>
+  <div id="toastArea"></div>
+
+  <!-- Dimensional Warp Transition -->
+  <div id="warpOverlay">
+    <div class="pill-tag" style="margin-bottom:10px;">Dimensional Portal Shift</div>
+    <h2 id="warpTitle" style="margin:0 0 6px; font-size:28px;">Entering Portal...</h2>
+    <p id="warpSub" style="margin:0; color:#cbd5e1; font-size:14px;"></p>
+  </div>
+
+  <!-- 1. TITLE SCREEN -->
+  <div id="screenTitle" class="overlay-screen">
+    <div class="title-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <span class="pill-tag">tcs^AI · Portal Worlds 3D Edition</span>
+        <button id="btnTitleAudio" class="btn btn-sm" onclick="toggleAudio()">🔊 Sound: ON</button>
+      </div>
+      <h1 class="title-h1">TCS 5 Pillars: Transformation Quest 3D</h1>
+      <p style="color:#cbd5e1; font-size:14px; line-height:1.58; margin:0 0 20px;">
+        Explore the TCS Grand Concourse, step through <strong>5 Dimensional Portals</strong> alongside
+        <strong>MAX</strong>, and master TCS’s AI-led transformation through consequence-driven gameplay.
+      </p>
+      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <button id="btnEnterCampus" class="btn btn-primary" style="padding:12px 24px; font-size:14.5px;" onclick="startFromTitle()">
+          ▶ ENTER CAMPUS
+        </button>
+        <button id="btnReplayIntro" class="btn hidden" onclick="replayIntroFromTitle()">↺ REPLAY INTRO</button>
+        <button id="btnResetSave" class="btn btn-danger hidden" onclick="confirmResetSave()">🗑️ Reset Progress</button>
+      </div>
+      <div style="margin-top:14px; font-size:12px; color:#94a3b8; font-weight:600;">
+        Press SPACE or ENTER to begin
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 5-SCENE INTRO CINEMATIC -->
+  <div id="screenIntro" class="hidden">
+    <div class="intro-top">
+      <div class="scene-pills">
+        <span id="introSceneTag">STORY SCENE 1 OF 5</span>
+        <div id="introDots" style="display:flex; gap:5px; margin-left:6px;"></div>
+      </div>
+      <button class="btn btn-sm" onclick="skipIntro()">Skip Intro ⟫</button>
+    </div>
+    <div class="intro-caption-box">
+      <div id="introTitle" style="font-size:12.5px; font-weight:800; color:#38bdf8; text-transform:uppercase; letter-spacing:0.06em;"></div>
+      <p id="introCaption" style="font-size:15.5px; line-height:1.52; margin:6px 0 12px;"></p>
+      <div style="display:flex; justify-content:flex-end;">
+        <button id="btnIntroNext" class="btn btn-primary btn-sm" onclick="nextIntroScene()">Continue →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 3D PEDESTAL ROLE & HERO SELECTOR -->
+  <div id="screenRole" class="hidden">
+    <div style="pointer-events:none;"></div>
+    <div class="role-panel">
+      <span class="pill-tag">Step 3 · Hero &amp; Role Calibration</span>
+      <h2 style="margin:8px 0 4px; font-size:21px;">Customize Your Hero &amp; Role</h2>
+      <p style="margin:0 0 10px; font-size:12.5px; color:#94a3b8;">
+        Your appearance updates live on the 3D Pedestal; every scenario adapts to your role.
+      </p>
+
+      <label style="font-size:11.5px; font-weight:700; color:#cbd5e1;">Your Name</label>
+      <input id="inputPlayerName" class="field-input" type="text" placeholder="Enter your name" value="Alex Mercer" style="margin:4px 0 10px;" />
+
+      <label style="font-size:11.5px; font-weight:700; color:#cbd5e1;">Hero Outfit Style</label>
+      <div id="styleRow" class="style-row"></div>
+
+      <label style="font-size:11.5px; font-weight:700; color:#cbd5e1;">Select a Preset Role</label>
+      <div id="roleGrid" class="role-grid"></div>
+
+      <label style="font-size:11.5px; font-weight:700; color:#cbd5e1;">Or Enter Any Custom Role (e.g., Finance Lead, Cloud Architect)</label>
+      <input id="inputCustomRole" class="field-input" type="text" placeholder="Optional custom role title..." style="margin:4px 0 12px;" />
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        <span id="rolePreviewNote" style="font-size:11.5px; color:#7dd3fc; font-weight:600;"></span>
+        <button class="btn btn-primary" onclick="confirmRoleAndDescend()">Launch Into Hub →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. SKY DESCENT SKIP -->
+  <div id="descentHud" class="hidden">
+    <button class="btn btn-primary" onclick="finishDescent()">Skip Descent ⟫</button>
+  </div>
+
+  <!-- MINIMAL 90% OPEN VIEWPORT HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-row-top">
+      <!-- Top-Left: Profile, XP, Coins & Active Checklist -->
+      <div class="hud-cluster" style="max-width:278px;">
+        <div class="hud-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <div>
+              <div id="hudName" style="font-weight:800; font-size:13.5px;">Alex Mercer</div>
+              <div id="hudRole" style="font-size:11px; color:#7dd3fc; font-weight:600;">Software Developer</div>
+            </div>
+            <div style="text-align:right;">
+              <div id="hudRank" style="font-size:10.5px; font-weight:800; color:#fde68a;">EXPLORER</div>
+              <div id="hudXp" style="font-size:11px; color:#cbd5e1;">0 XP · 🪙 60</div>
+            </div>
+          </div>
+          <div class="xp-bar"><div id="hudXpFill" class="xp-fill" style="width:4%"></div></div>
+          <div id="hudChecklist" class="quest-list"></div>
+        </div>
+      </div>
+
+      <!-- Top-Center: World Pill, 5 Pillar Seals & Quick Hub Return -->
+      <div class="hud-center">
+        <div class="zone-pill">
+          <span id="hudZonePill">TCS GRAND CONCOURSE • HUB</span>
+          <button id="btnQuickHub" class="btn btn-sm hidden" style="padding:3px 9px; font-size:11px;" onclick="enterWorld('hub')">🏛️ Hub</button>
+        </div>
+        <div id="hudSeals" class="seal-row"></div>
+      </div>
+
+      <!-- Top-Right: 4 Mission Meters, Utilities & Circular Radar -->
+      <div class="hud-cluster" style="align-items:flex-end;">
+        <div class="hud-card" style="padding:8px 10px;">
+          <div class="meters-row">
+            <div class="meter-chip" title="Business Value & ROI"><span>ROI</span><span id="mRoi" class="meter-val">50</span></div>
+            <div class="meter-chip" title="Enterprise Adoption"><span>ADP</span><span id="mAdp" class="meter-val">50</span></div>
+            <div class="meter-chip" title="Governance & Trust"><span>TRS</span><span id="mTrs" class="meter-val">50</span></div>
+            <div class="meter-chip" title="Delivery Velocity"><span>VEL</span><span id="mVel" class="meter-val">50</span></div>
+          </div>
+          <div class="hud-right-tools">
+            <button class="btn btn-sm btn-gold" onclick="openToolkit()">🧰 Toolkit</button>
+            <button class="btn btn-sm" onclick="openCodex()">3×5 Codex</button>
+            <button class="btn btn-sm" onclick="openHall()">🏆 Hall</button>
+            <button id="btnHudAudio" class="btn btn-sm" onclick="toggleAudio()">🔊</button>
+          </div>
+        </div>
+        <div class="radar-wrap"><canvas id="radarCanvas" width="108" height="108"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Bottom Row: MAX Tip, Floating [E] Prompt, Touch D-Pad -->
+    <div class="hud-row-bottom">
+      <div id="hudMaxTip" class="hud-card" style="font-size:12px; color:#bae6fd; max-width:340px;">
+        🤖 <strong>MAX:</strong> Follow the cyan floor strip North to enter Portal 1!
+      </div>
+
+      <button id="hudPrompt" class="prompt-pill hidden" onclick="triggerProximity()">[E] Interact →</button>
+
+      <div class="dpad" aria-label="Touch Movement Controls">
+        <div></div><button class="dpad-btn" data-dir="up">▲</button><div></div>
+        <button class="dpad-btn" data-dir="left">◀</button>
+        <button class="dpad-btn" onclick="triggerProximity()" style="font-size:11px; background:rgba(2,132,199,0.7);">E</button>
+        <button class="dpad-btn" data-dir="right">▶</button>
+        <div></div><button class="dpad-btn" data-dir="down">▼</button><div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOCUSED DIALOGUE OVERLAY -->
+  <div id="dialogueOverlay" class="hidden">
+    <div class="dialogue-card">
+      <div class="dlg-header">
+        <span id="dlgSpeaker" class="dlg-speaker">MAX · AI Companion</span>
+        <span id="dlgPage" class="dlg-page">1 / 2</span>
+      </div>
+      <div id="dlgMedia" class="hidden" style="margin-bottom:12px;"></div>
+      <p id="dlgText" class="dlg-text"></p>
+      <div id="dlgChoices" class="dlg-choices hidden"></div>
+      <div id="dlgNav" style="display:flex; justify-content:space-between; align-items:center;">
+        <button class="btn btn-sm" onclick="closeDialogue()">Skip</button>
+        <button id="btnDlgNext" class="btn btn-primary btn-sm" onclick="advanceDialogue()">Continue →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TACTICAL CONSOLE / CODEX / HALL / CERTIFICATE MODAL -->
+  <div id="panelModal" class="hidden" onclick="if(event.target===this) closeModal()">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="modalTitle" style="margin:0; font-size:18px;">Console</h3>
+        <button class="btn btn-sm" onclick="closeModal()">✕ Esc</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+<script>
+/* ============================================================================
+   1. PROCEDURAL WEB AUDIO API ENGINE
+   ============================================================================ */
+const SFX = (() => {
+  let ctx = null, enabled = true;
+  function ensure() {
+    if (!enabled) return null;
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) ctx = new AC();
+    }
+    if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+    return ctx;
+  }
+  function tone(freq, dur = 0.14, type = 'sine', vol = 0.08, delay = 0) {
+    const c = ensure(); if (!c) return;
+    const t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  return {
+    get enabled() { return enabled; },
+    setEnabled(v) { enabled = v; },
+    click() { tone(540, 0.06, 'triangle', 0.05); },
+    chime() { tone(523.25, 0.14, 'sine', 0.07, 0); tone(659.25, 0.2, 'sine', 0.07, 0.07); },
+    warp() { tone(330, 0.18, 'sine', 0.07, 0); tone(493.88, 0.22, 'sine', 0.07, 0.08); tone(740, 0.28, 'triangle', 0.07, 0.16); },
+    pickup() { tone(659.25, 0.11, 'sine', 0.08, 0); tone(987.77, 0.18, 'sine', 0.08, 0.06); },
+    seq(i) { const n = [392, 523.25, 659.25, 783.99]; tone(n[i % 4], 0.24, 'triangle', 0.09); },
+    rumble() { tone(125, 0.26, 'sawtooth', 0.09, 0); tone(82, 0.34, 'sawtooth', 0.08, 0.12); },
+    error() { tone(210, 0.16, 'sawtooth', 0.07, 0); tone(150, 0.2, 'sawtooth', 0.07, 0.11); },
+    fanfare() { [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone(f, 0.28, 'triangle', 0.08, i * 0.08)); }
+  };
+})();
+
+/* ============================================================================
+   2. ROLE MATRIX, HERO STYLES, 3x5 CODEX & AUTO-SAVE
+   ============================================================================ */
+const SAVE_KEY = 'tcs_5p_save_v1';
+
+const HERO_STYLES = [
+  { id: 'cobalt', name: 'Cobalt Blazer', jacket: 0x1d4ed8, trim: 0x06e6ff, hair: 0x1e293b, pants: 0x1e293b },
+  { id: 'emerald', name: 'Emerald Explorer', jacket: 0x047857, trim: 0x34d399, hair: 0x78350f, pants: 0x334155 },
+  { id: 'amber', name: 'Amber Innovator', jacket: 0xb45309, trim: 0xfde047, hair: 0x0f172a, pants: 0x1e293b }
+];
+
+const PRESET_ROLES = [
+  { id: 'dev', title: 'Software Developer', tag: 'Code & Rapid Build', color: '#38bdf8' },
+  { id: 'pm', title: 'Project Manager', tag: 'Delivery & Autonomy', color: '#818cf8' },
+  { id: 'hr', title: 'HR & Talent Partner', tag: 'Fluency & Reskilling', color: '#c084fc' },
+  { id: 'ba', title: 'Business Analyst', tag: 'Value & ROI Mapping', color: '#34d399' },
+  { id: 'sme', title: 'Domain/Tech SME', tag: 'Architecture & Stack', color: '#fbbf24' },
+  { id: 'assoc', title: 'Associate/New Joiner', tag: 'AI-First Mindset', color: '#f472b6' }
+];
+
+function inferTrack(customText, presetId) {
+  if (!customText || !customText.trim()) return presetId || 'assoc';
+  const s = customText.toLowerCase();
+  if (/dev|eng|cod|soft|qa|test|data|ml|ai|cyber|sec|cloud|sre|devops|arch/.test(s)) return 'dev';
+  if (/pm|manag|lead|deliv|scrum|agile|program|direct|head|vp|exec|ops/.test(s)) return 'pm';
+  if (/hr|human|talent|recruit|people|l&d|learn|train|cultur|enable/.test(s)) return 'hr';
+  if (/ba|analy|consult|finan|sales|market|strateg|presal|client|account|procure/.test(s)) return 'ba';
+  if (/sme|domain|spec|princ|expert|solution|sap|salesforce|servicenow|erp/.test(s)) return 'sme';
+  return 'assoc';
+}
+
+const P1_DILEMMAS = {
+  dev: {
+    prompt: (r) => `Tight sprint deadline as a ${r}. How do you bring AI into your build workflow today?`,
+    a: 'Embed TCS AI Foundry coding assistants & MAX Bot directly into daily sprints (Customer Zero)',
+    b: 'Keep AI in a side R&D sandbox while sticking to manual sprint habits (Silo)'
+  },
+  pm: {
+    prompt: (r) => `400+ recurring internal tickets hit your ${r} queue. What is your move?`,
+    a: 'Launch a Customer Zero ticketless AI triage bot via AI Foundry right away',
+    b: 'Wait for a top-down mandate before piloting automated triage'
+  },
+  hr: {
+    prompt: (r) => `Non-tech colleagues think AI is only for coders. As a ${r}, how do you spark adoption?`,
+    a: 'Host hands-on HR & Finance AI Fridays with Ultimatix MAX Bot',
+    b: 'Send out a quarterly AI policy email to read later'
+  },
+  ba: {
+    prompt: (r) => `A client CIO asks if TCS AI is just market hype. As a ${r}, how do you respond?`,
+    a: 'Lead with live TCS Customer Zero internal proof points & measurable outcomes',
+    b: 'Present generic industry slide decks on model trends'
+  },
+  sme: {
+    prompt: (r) => `You built a sharp diagnostic AI prototype as a ${r}. Where does it go next?`,
+    a: 'Publish it to TCS AI Foundry with enterprise guardrails for all TCSers',
+    b: 'Keep it locally inside your specialist silo for now'
+  },
+  assoc: {
+    prompt: (r) => `Teammates are exploring tcs^AI on Ultimatix. As a ${r}, what is your first step?`,
+    a: 'Pair up with TCS AI Foundry & MAX Bot on real work today',
+    b: 'Wait until a formal classroom training slot opens up'
+  }
+};
+
+const P2_ROLE_FRAMING = {
+  dev: 'AD & QET pipelines: moving from manual coding to AI Assistants and Supervised Agents.',
+  pm: 'AMS & Cloud Ops: shifting from effort-based tickets to zero-ticket outcome delivery.',
+  hr: 'HR & GBS Operations: automating routine workflows while keeping humans in the loop for empathy & governance.',
+  ba: 'Client Maturity Roadmaps: assessing L1/L2 baselines and guiding outcome-driven N+1 leaps.',
+  sme: 'SAP, Salesforce & ServiceNow Estates: reimagining services end-to-end (and using automation where AI isn’t right).',
+  assoc: 'Daily Delivery Evolution: transitioning from manual execution to guiding and governing AI agents.'
+};
+
+const P4_DETECTIVE_LENS = {
+  dev: {
+    dossier: '14 client pilots failed security & integration gates because Get AI Ready data/security controls were skipped.',
+    logs: 'Models lacked enterprise telemetry—fixable by pairing Rapid Build Squads with Enterprise AI Office guardrails.',
+    interviews: 'Engineering waited months for static specs instead of running a 1-day AI Immersion Day.'
+  },
+  pm: {
+    dossier: 'Budget sprawl & slow handoffs stalled every pilot before reaching production.',
+    logs: 'No Enterprise AI Office existed to govern cost control, compliance, or reuse.',
+    interviews: 'Cross-functional Rapid Build Squads (AI-native + engineers + SMEs) deliver value in weeks, not quarters.'
+  },
+  hr: {
+    dossier: 'Tools were shipped without skilling or adoption ownership, leaving users disengaged.',
+    logs: 'Get AI Ready requires skilling alongside infrastructure, data, and security.',
+    interviews: 'AI Immersion Days align Business & IT stakeholders from day one.'
+  },
+  ba: {
+    dossier: '14 isolated pilots had zero ROI owners or measurable business KPIs.',
+    logs: 'Designing for scale requires Innovate → Build → Scale tied directly to value-chain outcomes.',
+    interviews: 'Proactive industry insights + AI Immersion Day turn vague ideas into funded Rapid Builds.'
+  },
+  sme: {
+    dossier: 'Isolated demos broke when connected to legacy ERP, CRM, and enterprise data foundations.',
+    logs: 'Clients must run Get AI Ready and Lead with AI in parallel for enterprise scale.',
+    interviews: 'Embedding Responsible AI & compliance from day one makes solutions enterprise-trusted.'
+  },
+  assoc: {
+    dossier: 'Teams built cool AI demos disconnected from measurable client KPIs.',
+    logs: 'Enterprise AI Office tracks adoption, security, and cost control across the lifecycle.',
+    interviews: 'Rapid Build Squads connect fresh AI fluency with experienced domain engineering.'
+  }
+};
+
+const P5_ROLE_FRAMING = {
+  dev: 'Combine Deep Tech model labs (Anthropic, OpenAI, NVIDIA, Mistral), AI-Native plug-ins, and TCS HyperVault compute.',
+  pm: 'Orchestrate Build–Partner–Acquire timelines into one unified end-to-end client delivery roadmap.',
+  hr: 'Scale joint Partner Centers of Excellence (CoEs) and Deep Tech workforce certifications across stacks.',
+  ba: 'Position TCS as a full-stack Infrastructure-to-Intelligence orchestrator rather than a single-point vendor.',
+  sme: 'Leverage out-of-the-box AI inside SAP, Salesforce & ServiceNow paired with selective strategic M&A.',
+  assoc: 'Evaluate Build, Partner, and Acquire options across the 5-layer stack before reinventing from scratch.'
+};
+
+const THREE_SETS_OF_FIVE = [
+  {
+    title: '1. The 5 Pillars of Transformation', color: '#38bdf8',
+    items: [
+      'tcs^AI Internal Transformation — Customer Zero, AI Foundry & AI Fluency',
+      'Redefining All Services — End-to-end redesign via Human + AI Autonomy',
+      'Future-Ready Talent Model — Learning by doing, reskilling & AI-native hiring',
+      'Making AI Real for Clients — Innovate, Build, Scale for measurable ROI',
+      'AI Ecosystem Play — Build-Partner-Acquire & full-stack orchestration'
+    ]
+  },
+  {
+    title: '2. 5 Levels of Human + AI Autonomy', color: '#a5b4fc',
+    items: [
+      'L1 Tool (90H/10AI) — Humans use general-purpose AI tools',
+      'L2 Assistant — Integrated specialized AI assistants in workflows',
+      'L3 Supervised Agent — AI agents act under human guardrails',
+      'L4 Autonomous AI Workforce — Agents run flows; humans set goals & override',
+      'L5 Agentic Enterprise (10H/90AI) — Self-learning AI runs full value chains'
+    ]
+  },
+  {
+    title: '3. 5 Layers: Infrastructure to Intelligence', color: '#fde68a',
+    items: [
+      'L1 Infrastructure & Hardware — Compute, cloud, chips & TCS HyperVault',
+      'L2 Data & Models — Enterprise data foundations & frontier/domain models',
+      'L3 Applications & Agents — AI-powered apps & autonomous workflows',
+      'L4 Frameworks & Tools — Orchestration platforms & governance guardrails',
+      'L5 Intelligence in Action — Physical & Digital AI driving real outcomes'
+    ]
+  }
+];
+
+const PILLAR_REWARDS = {
+  1: { badge: 'Innovation Catalyst', artifact: 'Innovation Crystal', coins: 100, xp: 100 },
+  2: { badge: 'Service Architect', artifact: 'Service Compass', coins: 200, xp: 150 },
+  3: { badge: 'Talent Builder', artifact: 'Talent Beacon', coins: 300, xp: 200 },
+  4: { badge: 'Value Creator', artifact: 'Value Engine Core', coins: 400, xp: 250 },
+  5: { badge: 'Ecosystem Orchestrator', artifact: 'Ecosystem Nexus', coins: 500, xp: 300 }
+};
+
+function defaultState() {
+  return {
+    phase: 'title',
+    world: 'hub',
+    transitioning: false,
+    playerName: 'Alex Mercer',
+    roleKey: 'dev',
+    roleDisplay: 'Software Developer',
+    isCustomRole: false,
+    avatarStyle: 'cobalt',
+    introDone: false,
+    xp: 0,
+    coins: 60,
+    meters: { roi: 50, adp: 50, trs: 50, vel: 50 },
+    styles: { Catalyst: 0, Strategist: 0, Orchestrator: 0, Pragmatist: 0 },
+    unlockedPillar: 1,
+    completedPillars: { 1: false, 2: false, 3: false, 4: false, 5: false },
+    pillarScores: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+    achievements: [],
+    toolkit: { thrustersUntil: 0, bridgeScanner: false, gardenGlowUntil: 0 },
+    p1: { dilemmaDone: false, drones: false, glitch: false, glitchFixed: false, crystals: [], coreDone: false },
+    p2: { dialViewed: false, dialLevel: 1, bridges: [false, false, false], detourActive: false, detourFixed: false, collapses: 0, summitDone: false },
+    p3: { comicDone: false, solidRatio: 0.75, sparks: [], trustDone: false, training: 35, practice: 40, coaching: 25 },
+    p4: { desks: [], boardDone: false, nodesFixed: [], resourceDone: false },
+    p5: { stations: [], globeDone: false, selectedCards: [] }
+  };
+}
+
+let S = defaultState();
+
+function loadSave() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    const def = defaultState();
+    return {
+      ...def, ...parsed,
+      meters: { ...def.meters, ...(parsed.meters || {}) },
+      styles: { ...def.styles, ...(parsed.styles || {}) },
+      completedPillars: { ...def.completedPillars, ...(parsed.completedPillars || {}) },
+      pillarScores: { ...def.pillarScores, ...(parsed.pillarScores || {}) },
+      toolkit: { ...def.toolkit, ...(parsed.toolkit || {}) },
+      p1: { ...def.p1, ...(parsed.p1 || {}) },
+      p2: { ...def.p2, ...(parsed.p2 || {}) },
+      p3: { ...def.p3, ...(parsed.p3 || {}) },
+      p4: { ...def.p4, ...(parsed.p4 || {}) },
+      p5: { ...def.p5, ...(parsed.p5 || {}) },
+      transitioning: false
+    };
+  } catch { return null; }
+}
+
+function saveGame() {
+  try {
+    const copy = { ...S, phase: S.phase === 'play' ? 'play' : S.phase, transitioning: false };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(copy));
+  } catch {}
+}
+
+function getRank() {
+  if (S.xp >= 900) return 'ARCHITECT';
+  if (S.xp >= 550) return 'CHAMPION';
+  if (S.xp >= 250) return 'PRACTITIONER';
+  return 'EXPLORER';
+}
+
+function getDominantStyle() {
+  let best = 'Catalyst', max = -1;
+  for (const [k, v] of Object.entries(S.styles)) {
+    if (v > max) { max = v; best = k; }
+  }
+  return best;
+}
+
+function addMeters(delta, styleName) {
+  for (const k of ['roi', 'adp', 'trs', 'vel']) {
+    if (delta[k]) S.meters[k] = Math.max(10, Math.min(100, S.meters[k] + delta[k]));
+  }
+  if (styleName && S.styles[styleName] !== undefined) S.styles[styleName]++;
+  saveGame();
+  updateHud();
+}
+
+function toast(msg, color = '#38bdf8') {
+  const area = document.getElementById('toastArea');
+  const el = document.createElement('div');
+  el.className = 'toast'; el.style.borderColor = color; el.textContent = msg;
+  area.appendChild(el);
+  setTimeout(() => el.remove(), 3400);
+}
+
+/* ============================================================================
+   3. THREE.JS LOADER + WEBGL PRE-TEST + SOFTWARE FALLBACK INIT
+   ============================================================================ */
+let useWebGL = false, renderer, scene, camera;
+const Player = { x: 0, y: 0, z: 7.5, rotY: Math.PI, target: null, walkPhase: 0, celebrateT: 0 };
+const MaxComp = { x: 1.5, y: 1.4, z: 8.5 };
+let camYaw = 0, camPitch = 0.44, camDist = 14.5, shakeT = 0;
+
+function loadScript(src) {
+  return new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = src; s.onload = res; s.onerror = rej;
+    document.head.appendChild(s);
+  });
+}
+
+function testWebGL() {
+  const c = document.createElement('canvas');
+  for (const o of [{ antialias: true }, { antialias: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: false }]) {
+    try { if (c.getContext('webgl', o) || c.getContext('experimental-webgl', o)) return o; } catch {}
+  }
+  return null;
+}
+
+async function bootEngine() {
+  const saved = loadSave();
+  if (saved && saved.introDone) {
+    S = saved;
+    S.phase = 'title';
+    document.getElementById('btnEnterCampus').textContent = `▶ CONTINUE AS ${S.playerName.toUpperCase()}`;
+    document.getElementById('btnReplayIntro').classList.remove('hidden');
+    document.getElementById('btnResetSave').classList.remove('hidden');
+  }
+
+  try {
+    if (!window.THREE) {
+      await loadScript('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js')
+        .catch(() => loadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js'));
+    }
+  } catch {}
+
+  const glOpts = window.THREE ? testWebGL() : null;
+  const host = document.getElementById('renderHost');
+  host.innerHTML = '';
+
+  if (window.THREE && glOpts) {
+    try {
+      renderer = new THREE.WebGLRenderer({ ...glOpts, preserveDrawingBuffer: false });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      host.appendChild(renderer.domElement);
+      useWebGL = true;
+      initWorlds3D();
+      bindInputs(renderer.domElement);
+      return;
+    } catch {}
+  }
+
+  useWebGL = false;
+  const c = document.createElement('canvas');
+  c.width = window.innerWidth; c.height = window.innerHeight;
+  host.appendChild(c);
+  initWorldsDataOnly();
+  bindInputs(c);
+}
+
+/* ============================================================================
+   4. ARTICULATED 3D HERO AVATAR & FLOATING MAX COMPANION
+   ============================================================================ */
+let heroRig = null, maxMesh = null, pedestalMesh = null, clickRipple = null;
+const Vis = {
+  hubCore: null, hubConduits: [], portalLocks: {},
+  p1Drones: [], p1Glitch: null, p1Crystals: {}, p1Pillars: [],
+  p2Cluster: null, p2Bridges: [], p2DetourRamps: [],
+  p3Tiles: [], p3Sparks: {}, p3Beams: [],
+  p4Nodes: {}, p5Earth: null, p5Sats: [], p5Beams: {}
+};
+
+function createArticulatedHero(styleId = 'cobalt') {
+  const st = HERO_STYLES.find((h) => h.id === styleId) || HERO_STYLES[0];
+  const root = new THREE.Group();
+
+  // Ground selection/role ring
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.62, 0.78, 28),
+    new THREE.MeshBasicMaterial({ color: st.trim, side: THREE.DoubleSide, transparent: true, opacity: 0.78 })
+  );
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04;
+  root.add(ring);
+
+  // Legs & Boots (pivots at hip y = 0.85)
+  const pantMat = new THREE.MeshLambertMaterial({ color: st.pants });
+  const bootMat = new THREE.MeshLambertMaterial({ color: 0x0f172a });
+  const hipL = new THREE.Group(); hipL.position.set(-0.18, 0.85, 0);
+  const hipR = new THREE.Group(); hipR.position.set(0.18, 0.85, 0);
+  [hipL, hipR].forEach((hip) => {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.65, 0.26), pantMat);
+    leg.position.y = -0.34; leg.castShadow = true; hip.add(leg);
+    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.22, 0.34), bootMat);
+    boot.position.set(0, -0.72, 0.05); boot.castShadow = true; hip.add(boot);
+    root.add(hip);
+  });
+
+  // Torso, Collared Jacket, V-Collar, Lapel Badge & Tech Backpack
+  const torso = new THREE.Group(); torso.position.y = 1.28;
+  const jacketMat = new THREE.MeshLambertMaterial({ color: st.jacket });
+  const trimMat = new THREE.MeshStandardMaterial({ color: st.trim, emissive: st.trim, emissiveIntensity: 0.65 });
+  const jacket = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.84, 0.42), jacketMat);
+  jacket.castShadow = true; torso.add(jacket);
+  const collar = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.26, 0.44), new THREE.MeshLambertMaterial({ color: 0xe2e8f0 }));
+  collar.position.y = 0.30; torso.add(collar);
+  const lapel = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.42, 0.44), trimMat);
+  lapel.position.set(0.18, 0.05, 0); torso.add(lapel);
+  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.56, 0.24), new THREE.MeshLambertMaterial({ color: 0x334155 }));
+  pack.position.set(0, 0.02, -0.30); pack.castShadow = true; torso.add(pack);
+  const packStrip = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.08, 0.04), trimMat);
+  packStrip.position.set(0, 0.14, -0.43); torso.add(packStrip);
+  root.add(torso);
+
+  // Arms (pivots at shoulder y = 1.62)
+  const handMat = new THREE.MeshLambertMaterial({ color: 0xf1c27d });
+  const armL = new THREE.Group(); armL.position.set(-0.48, 1.62, 0);
+  const armR = new THREE.Group(); armR.position.set(0.48, 1.62, 0);
+  [armL, armR].forEach((arm) => {
+    const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.58, 0.22), jacketMat);
+    sleeve.position.y = -0.26; sleeve.castShadow = true; arm.add(sleeve);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), handMat);
+    hand.position.y = -0.58; arm.add(hand);
+    root.add(arm);
+  });
+
+  // Head, Expressive Eyes & Specular Dots, Layered Low-Poly Hair
+  const headGrp = new THREE.Group(); headGrp.position.y = 1.98;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 14), handMat);
+  head.castShadow = true; headGrp.add(head);
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+  const specMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  [-0.11, 0.11].forEach((ex) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 8), eyeMat);
+    eye.position.set(ex, 0.03, 0.30); headGrp.add(eye);
+    const spec = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 6), specMat);
+    spec.position.set(ex + 0.015, 0.05, 0.34); headGrp.add(spec);
+  });
+  const hairMat = new THREE.MeshLambertMaterial({ color: st.hair });
+  const hairTop = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.22, 0.66), hairMat);
+  hairTop.position.set(0, 0.26, -0.02); headGrp.add(hairTop);
+  const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.38, 0.22), hairMat);
+  hairBack.position.set(0, 0.06, -0.26); headGrp.add(hairBack);
+  const tuft = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.14, 0.22), hairMat);
+  tuft.position.set(0.06, 0.35, 0.16); tuft.rotation.z = -0.2; headGrp.add(tuft);
+  root.add(headGrp);
+
+  root.userData = { hipL, hipR, armL, armR, torso, headGrp, jacketMat, trimMat, hairMat, pantMat, ring };
+  return root;
+}
+
+function applyHeroStyle(styleId) {
+  S.avatarStyle = styleId;
+  const st = HERO_STYLES.find((h) => h.id === styleId) || HERO_STYLES[0];
+  if (heroRig && heroRig.userData) {
+    const u = heroRig.userData;
+    u.jacketMat.color.setHex(st.jacket);
+    u.trimMat.color.setHex(st.trim);
+    u.trimMat.emissive.setHex(st.trim);
+    u.hairMat.color.setHex(st.hair);
+    u.pantMat.color.setHex(st.pants);
+    u.ring.material.color.setHex(st.trim);
+    if (pedestalMesh) pedestalMesh.material.emissive.setHex(st.trim);
+  }
+}
+
+function createMaxBot() {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(
+    new THREE.SphereGeometry(0.36, 18, 18),
+    new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.25, metalness: 0.2 })
+  );
+  g.add(body);
+  const visor = new THREE.Mesh(
+    new THREE.BoxGeometry(0.46, 0.18, 0.16),
+    new THREE.MeshLambertMaterial({ color: 0x0f172a })
+  );
+  visor.position.set(0, 0.03, 0.30); g.add(visor);
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x06e6ff });
+  [-0.11, 0.11].forEach((ex) => {
+    const e = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), eyeMat);
+    e.position.set(ex, 0.03, 0.38); g.add(e);
+  });
+  const halo = new THREE.Mesh(
+    new THREE.TorusGeometry(0.48, 0.045, 10, 32),
+    new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.75 })
+  );
+  halo.rotation.x = Math.PI / 2.25; halo.position.y = 0.22;
+  g.add(halo);
+  return g;
+}
+
+function createNPC(jacketHex, trimHex) {
+  const npc = createArticulatedHero('cobalt');
+  npc.userData.jacketMat.color.setHex(jacketHex);
+  npc.userData.trimMat.color.setHex(trimHex);
+  npc.userData.trimMat.emissive.setHex(trimHex);
+  const beacon = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.20, 0),
+    new THREE.MeshStandardMaterial({ color: trimHex, emissive: trimHex, emissiveIntensity: 0.9 })
+  );
+  beacon.position.y = 2.65;
+  npc.add(beacon);
+  return npc;
+}
+
+/* ============================================================================
+   5. WORLD MANAGER & 6 SEPARATE 3D PORTAL WORLDS
+   ============================================================================ */
+const Worlds = {};
+let activeWorldId = 'hub';
+
+function makeWorldEntry(id, title, sub, skyHex, fogHex, spawn) {
+  return {
+    id, title, sub, skyHex, fogHex, spawn,
+    group: window.THREE ? new THREE.Group() : null,
+    walkZones: [], colliders: [], interactables: []
+  };
+}
+
+function addPortalDoor(world, x, z, rotY, colorHex, label, targetWorld, pillarGateId = null) {
+  const g = new THREE.Group();
+  [-1.9, 1.9].forEach((ox) => {
+    const post = new THREE.Mesh(
+      new THREE.BoxGeometry(0.5, 4.4, 0.6),
+      new THREE.MeshLambertMaterial({ color: 0x3b4d63 })
+    );
+    post.position.set(ox, 2.2, 0); post.castShadow = true; g.add(post);
+  });
+  const lintel = new THREE.Mesh(
+    new THREE.BoxGeometry(4.4, 0.55, 0.7),
+    new THREE.MeshLambertMaterial({ color: 0x3b4d63 })
+  );
+  lintel.position.set(0, 4.45, 0); g.add(lintel);
+
+  const swirl = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.3, 4.0),
+    new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.62 })
+  );
+  swirl.position.set(0, 2.15, 0); g.add(swirl);
+
+  if (pillarGateId) {
+    const lock = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.75, 0),
+      new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.85 })
+    );
+    lock.position.set(0, 2.2, 0.25); g.add(lock);
+    Vis.portalLocks[pillarGateId] = { lock, swirl, colorHex };
+    world.colliders.push({ x, z, r: 2.3, gateId: pillarGateId });
+  }
+
+  g.position.set(x, 0, z); g.rotation.y = rotY;
+  world.group.add(g);
+
+  world.interactables.push({
+    id: `portal_${world.id}_${targetWorld}`, x, y: 1.5, z, radius: 3.4,
+    label: () => (pillarGateId && S.unlockedPillar < pillarGateId)
+      ? `Portal ${pillarGateId} Sealed (Master Pillar ${pillarGateId - 1} First)`
+      : label,
+    action: () => {
+      if (pillarGateId && S.unlockedPillar < pillarGateId) {
+        SFX.error();
+        toast(`🔒 Master Pillar ${pillarGateId - 1} to unlock Portal ${pillarGateId}!`, '#f59e0b');
+      } else {
+        enterWorld(targetWorld);
+      }
+    }
+  });
+}
+
+function enterWorld(worldId) {
+  if (S.transitioning) return;
+  const target = Worlds[worldId];
+  if (!target) return;
+
+  S.transitioning = true;
+  SFX.warp();
+  const overlay = document.getElementById('warpOverlay');
+  document.getElementById('warpTitle').textContent = target.title;
+  document.getElementById('warpSub').textContent = target.sub;
+  overlay.classList.add('active');
+
+  setTimeout(() => {
+    if (useWebGL && scene) {
+      Object.values(Worlds).forEach((w) => { if (w.group) w.group.visible = (w.id === worldId); });
+      scene.background.setHex(target.skyHex);
+      scene.fog = new THREE.FogExp2(target.fogHex, 0.0065);
+    }
+    activeWorldId = worldId;
+    S.world = worldId;
+    Player.x = target.spawn.x;
+    Player.y = target.spawn.y;
+    Player.z = target.spawn.z;
+    Player.rotY = target.spawn.rotY || 0;
+    Player.target = null;
+    MaxComp.x = Player.x + 1.5;
+    MaxComp.y = Player.y + 1.4;
+    MaxComp.z = Player.z + 1.2;
+    if (clickRipple) clickRipple.visible = false;
+    updateHud();
+    saveGame();
+  }, 360);
+
+  setTimeout(() => {
+    overlay.classList.remove('active');
+    S.transitioning = false;
+  }, 750);
+}
+
+function initWorlds3D() {
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x4da8da);
+  scene.fog = new THREE.FogExp2(0x7ec8e3, 0.0065);
+  camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.2, 260);
+  camera.position.set(0, 20, 38);
+
+  const hemi = new THREE.HemisphereLight(0xdbeafe, 0x2e7d5b, 0.85);
+  scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xfff7ed, 0.88);
+  sun.position.set(38, 64, 32);
+  sun.castShadow = true;
+  sun.shadow.mapSize.width = 2048; sun.shadow.mapSize.height = 2048;
+  const d = 55;
+  sun.shadow.camera.left = -d; sun.shadow.camera.right = d;
+  sun.shadow.camera.top = d; sun.shadow.camera.bottom = -d;
+  scene.add(sun);
+
+  buildWorldHub();
+  buildWorldP1();
+  buildWorldP2();
+  buildWorldP3();
+  buildWorldP4();
+  buildWorldP5();
+
+  Object.values(Worlds).forEach((w) => {
+    w.group.visible = (w.id === 'hub');
+    scene.add(w.group);
+  });
+
+  heroRig = createArticulatedHero(S.avatarStyle);
+  heroRig.position.set(Player.x, Player.y, Player.z);
+  scene.add(heroRig);
+
+  maxMesh = createMaxBot();
+  maxMesh.position.set(MaxComp.x, MaxComp.y, MaxComp.z);
+  scene.add(maxMesh);
+
+  pedestalMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.7, 2.0, 0.3, 32),
+    new THREE.MeshStandardMaterial({ color: 0x3b4d63, emissive: 0x06e6ff, emissiveIntensity: 0.6 })
+  );
+  pedestalMesh.position.set(0, 0.22, 7.5);
+  pedestalMesh.visible = false;
+  scene.add(pedestalMesh);
+
+  clickRipple = new THREE.Mesh(
+    new THREE.RingGeometry(0.32, 0.52, 24),
+    new THREE.MeshBasicMaterial({ color: 0x06e6ff, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+  );
+  clickRipple.rotation.x = -Math.PI / 2;
+  clickRipple.visible = false;
+  scene.add(clickRipple);
+}
+
+// ---------- WORLD 0: HUB (TCS GRAND CONCOURSE) ----------
+function buildWorldHub() {
+  const w = makeWorldEntry('hub', 'TCS Grand Concourse', 'Central Transformation Hub', 0x4da8da, 0x7ec8e3, { x: 0, y: 0, z: 7.5, rotY: Math.PI });
+  Worlds.hub = w;
+  w.walkZones.push({ minX: -32, maxX: 32, minZ: -32, maxZ: 32, yFn: () => 0 });
+
+  // Rich Emerald Lawn + Warm Slate Octagonal Plaza + Gold Trim
+  const lawn = new THREE.Mesh(new THREE.CircleGeometry(42, 48), new THREE.MeshLambertMaterial({ color: 0x2e7d5b }));
+  lawn.rotation.x = -Math.PI / 2; lawn.receiveShadow = true; w.group.add(lawn);
+
+  const plaza = new THREE.Mesh(new THREE.CylinderGeometry(13, 13.4, 0.22, 8), new THREE.MeshLambertMaterial({ color: 0x3b4d63 }));
+  plaza.position.y = 0.08; plaza.receiveShadow = true; w.group.add(plaza);
+
+  const trim = new THREE.Mesh(new THREE.TorusGeometry(13, 0.18, 10, 8), new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.45 }));
+  trim.rotation.x = Math.PI / 2; trim.position.y = 0.2; w.group.add(trim);
+
+  // Central Rotating TCS AI Core Spire
+  const spire = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.3, 0.7, 8), new THREE.MeshLambertMaterial({ color: 0x3b4d63 }));
+  base.position.y = 0.45; spire.add(base);
+  const crys = new THREE.Mesh(new THREE.OctahedronGeometry(1.65, 0), new THREE.MeshStandardMaterial({ color: 0x06e6ff, emissive: 0x0284c7, emissiveIntensity: 0.6 }));
+  crys.scale.set(0.85, 1.9, 0.85); crys.position.y = 3.5; spire.add(crys);
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.09, 10, 40), new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.6 }));
+  halo.position.y = 3.5; spire.add(halo);
+  w.group.add(spire);
+  Vis.hubCore = spire;
+  w.colliders.push({ x: 0, z: 0, r: 2.4 });
+  w.interactables.push({ id: 'hub_codex', x: 0, y: 1.5, z: 0, radius: 4.3, label: 'Open 3×5 Codex Spire', action: () => openCodex() });
+
+  // NPCs Rahul & Anita
+  const rahul = createNPC(0x1d4ed8, 0xf59e0b);
+  rahul.position.set(6, 0, -5); rahul.rotation.y = -0.6; w.group.add(rahul);
+  w.colliders.push({ x: 6, z: -5, r: 0.7 });
+  w.interactables.push({ id: 'hub_rahul', x: 6, y: 0, z: -5, radius: 3.3, label: 'Talk to Rahul (TCS Client Partner)', action: () => talkHubRahul() });
+
+  const anita = createNPC(0x047857, 0x06e6ff);
+  anita.position.set(-6, 0, -5); anita.rotation.y = 0.6; w.group.add(anita);
+  w.colliders.push({ x: -6, z: -5, r: 0.7 });
+  w.interactables.push({ id: 'hub_anita', x: -6, y: 0, z: -5, radius: 3.3, label: 'Talk to Anita (Customer CIO)', action: () => talkHubAnita() });
+
+  // Low-poly trees, benches & TCS banners
+  [[-15, 12], [15, 12], [-22, -4], [22, -4], [-18, -18], [18, -18], [0, 21]].forEach(([tx, tz]) => {
+    const t = new THREE.Group();
+    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.35, 1.6, 7), new THREE.MeshLambertMaterial({ color: 0x78350f }));
+    tr.position.y = 0.8; t.add(tr);
+    const lf = new THREE.Mesh(new THREE.ConeGeometry(1.4, 2.9, 7), new THREE.MeshLambertMaterial({ color: 0x10b981 }));
+    lf.position.y = 2.7; lf.castShadow = true; t.add(lf);
+    t.position.set(tx, 0, tz); w.group.add(t);
+    w.colliders.push({ x: tx, z: tz, r: 0.9 });
+  });
+  [[-8, 7, 0.7], [8, 7, -0.7]].forEach(([bx, bz, ry]) => {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.5, 0.7), new THREE.MeshLambertMaterial({ color: 0x92400e }));
+    b.position.set(bx, 0.3, bz); b.rotation.y = ry; w.group.add(b);
+    w.colliders.push({ x: bx, z: bz, r: 0.9 });
+  });
+
+  // 5 Dimensional Portals in semicircle at radius 20
+  const portalSpecs = [
+    { pid: 1, world: 'p1', ang: -Math.PI / 2, col: 0x06e6ff, label: 'Enter Portal 1: AI Foundry Lab', gate: null },
+    { pid: 2, world: 'p2', ang: -Math.PI / 2 + 0.72, col: 0xf59e0b, label: 'Enter Portal 2: Service Mountain', gate: 2 },
+    { pid: 3, world: 'p3', ang: -Math.PI / 2 + 1.44, col: 0x10b981, label: 'Enter Portal 3: Talent Gardens', gate: 3 },
+    { pid: 4, world: 'p4', ang: -Math.PI / 2 - 1.44, col: 0xfb923c, label: 'Enter Portal 4: Control Tower', gate: 4 },
+    { pid: 5, world: 'p5', ang: -Math.PI / 2 - 0.72, col: 0xa855f7, label: 'Enter Portal 5: Ecosystem Nexus', gate: 5 }
+  ];
+  portalSpecs.forEach((ps) => {
+    const px = Math.cos(ps.ang) * 20, pz = Math.sin(ps.ang) * 20;
+    // Glowing pathway strip from hub to portal
+    const pathLen = 19.5;
+    const strip = new THREE.Mesh(
+      new THREE.BoxGeometry(2.6, 0.14, pathLen),
+      new THREE.MeshLambertMaterial({ color: 0x3b4d63 })
+    );
+    strip.position.set(px * 0.5, 0.08, pz * 0.5);
+    strip.rotation.y = Math.atan2(px, pz);
+    w.group.add(strip);
+
+    const glow = new THREE.Mesh(
+      new THREE.BoxGeometry(0.45, 0.16, pathLen),
+      new THREE.MeshStandardMaterial({ color: ps.col, emissive: ps.col, emissiveIntensity: 0.75 })
+    );
+    glow.position.copy(strip.position); glow.position.y = 0.09; glow.rotation.y = strip.rotation.y;
+    w.group.add(glow);
+
+    // Horizon Conduit (Intro Scene 4)
+    const cond = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.22, 0.22, pathLen, 8),
+      new THREE.MeshBasicMaterial({ color: ps.col, transparent: true, opacity: 0 })
+    );
+    cond.position.set(px * 0.5, 2.6, pz * 0.5);
+    cond.rotation.x = Math.PI / 2; cond.rotation.z = -strip.rotation.y;
+    w.group.add(cond);
+    Vis.hubConduits.push(cond);
+
+    addPortalDoor(w, px, pz, Math.atan2(-px, -pz), ps.col, ps.label, ps.world, ps.gate);
+  });
+}
+
+// ---------- WORLD 1: CYAN TECH FOUNDRY (P1) ----------
+function buildWorldP1() {
+  const w = makeWorldEntry('p1', 'Portal 1: AI Foundry Lab', 'Pillar 1 · tcs^AI Internal Transformation', 0x0f2942, 0x163b5c, { x: 0, y: 0, z: 14, rotY: Math.PI });
+  Worlds.p1 = w;
+  w.walkZones.push({ minX: -16, maxX: 16, minZ: -20, maxZ: 20, yFn: () => 0 });
+
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(34, 0.3, 42), new THREE.MeshLambertMaterial({ color: 0x1e3a5f }));
+  floor.position.y = -0.15; floor.receiveShadow = true; w.group.add(floor);
+  const walk = new THREE.Mesh(new THREE.BoxGeometry(6, 0.06, 36), new THREE.MeshLambertMaterial({ color: 0x2c5282 }));
+  walk.position.y = 0.03; w.group.add(walk);
+  [-3.2, 3.2].forEach((rx) => {
+    const river = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.08, 34), new THREE.MeshStandardMaterial({ color: 0x06e6ff, emissive: 0x06e6ff, emissiveIntensity: 0.8 }));
+    river.position.set(rx, 0.04, 0); w.group.add(river);
+  });
+
+  addPortalDoor(w, 0, 17.5, 0, 0xf59e0b, 'Return to Hub Concourse', 'hub');
+
+  // MAX Story Terminal (0, 0, 6)
+  const term = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.8, 0.8), new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x06e6ff, emissiveIntensity: 0.5 }));
+  term.position.set(0, 0.9, 6); w.group.add(term);
+  w.colliders.push({ x: 0, z: 6, r: 1.0 });
+  w.interactables.push({
+    id: 'p1_term', x: 0, y: 1, z: 6, radius: 3.3,
+    label: () => S.p1.dilemmaDone ? 'Review MAX Foundry Story' : 'Open MAX Story & Dilemma',
+    action: () => openP1Story()
+  });
+
+  // 3 Helper Drones
+  for (let i = 0; i < 3; i++) {
+    const d = new THREE.Mesh(new THREE.OctahedronGeometry(0.38, 1), new THREE.MeshStandardMaterial({ color: 0x06e6ff, emissive: 0x06e6ff, emissiveIntensity: 0.9 }));
+    d.visible = false; w.group.add(d); Vis.p1Drones.push(d);
+  }
+
+  // Shadow-AI Glitch (0, 1.6, -4)
+  const glitch = new THREE.Mesh(new THREE.IcosahedronGeometry(0.8, 0), new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xe11d48, emissiveIntensity: 1.0, wireframe: true }));
+  glitch.position.set(0, 1.6, -4); glitch.visible = false; w.group.add(glitch);
+  Vis.p1Glitch = glitch;
+  w.interactables.push({
+    id: 'p1_glitch', x: 0, y: 1.6, z: -4, radius: 3.0,
+    label: 'Remediate Shadow-AI Glitch via AI Foundry',
+    visibleFn: () => S.p1.glitch && !S.p1.glitchFixed,
+    action: () => fixP1Glitch()
+  });
+
+  // 4 Innovation Crystals
+  [
+    { id: 'cz', name: 'Customer Zero Crystal', x: -10, z: 0, col: 0x06e6ff },
+    { id: 'foundry', name: 'AI Foundry Crystal', x: 10, z: 0, col: 0x10b981 },
+    { id: 'fluency', name: 'AI Fluency Crystal', x: -10, z: -10, col: 0xf59e0b },
+    { id: 'fridays', name: 'AI Fridays Crystal', x: 10, z: -10, col: 0xf43f5e }
+  ].forEach((c) => {
+    const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.68, 0), new THREE.MeshStandardMaterial({ color: c.col, emissive: c.col, emissiveIntensity: 0.9 }));
+    m.position.set(c.x, 1.6, c.z); w.group.add(m); Vis.p1Crystals[c.id] = m;
+    w.interactables.push({
+      id: `p1_c_${c.id}`, x: c.x, y: 1.6, z: c.z, radius: 2.8,
+      label: `Collect ${c.name}`, visibleFn: () => !S.p1.crystals.includes(c.id),
+      action: () => collectP1Crystal(c.id, c.name)
+    });
+  });
+
+  // Innovation Core + 4 Tall Sequence Pillars at (0, 0, -15)
+  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(1.1, 0), new THREE.MeshStandardMaterial({ color: 0x06e6ff, emissive: 0x0284c7, emissiveIntensity: 0.8 }));
+  core.position.set(0, 1.9, -15); w.group.add(core); w.colliders.push({ x: 0, z: -15, r: 1.3 });
+  const pCols = [0x06e6ff, 0x10b981, 0xf59e0b, 0xf43f5e];
+  [[-2.8, -13], [2.8, -13], [-2.8, -17], [2.8, -17]].forEach(([px, pz], i) => {
+    const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 4.4, 12), new THREE.MeshStandardMaterial({ color: pCols[i], emissive: pCols[i], emissiveIntensity: 0.35 }));
+    pil.position.set(px, 2.2, pz); w.group.add(pil); Vis.p1Pillars.push(pil);
+  });
+  w.interactables.push({
+    id: 'p1_core', x: 0, y: 1.5, z: -15, radius: 3.6,
+    label: () => S.p1.coreDone ? 'Innovation Core Activated ✓' : 'Activate Sequence Memory Core',
+    action: () => openP1Core()
+  });
+}
+
+// ---------- WORLD 2: GOLDEN-HOUR SERVICE MOUNTAIN (P2) ----------
+function buildWorldP2() {
+  const w = makeWorldEntry('p2', 'Portal 2: Service Mountain', 'Pillar 2 · Redefining All Services', 0xf59e0b, 0xfdba74, { x: -28, y: 0, z: 0, rotY: Math.PI / 2 });
+  Worlds.p2 = w;
+
+  // Clouds below
+  const clouds = new THREE.Mesh(new THREE.PlaneGeometry(110, 80), new THREE.MeshLambertMaterial({ color: 0xfef3c7 }));
+  clouds.rotation.x = -Math.PI / 2; clouds.position.y = -4.5; w.group.add(clouds);
+
+  // 4 Ascending Plateaus: x=-24 (y=0), x=-6 (y=2), x=12 (y=4), x=30 (y=6)
+  const platSpecs = [
+    { x: -24, w: 12, y: 0 }, { x: -6, w: 8, y: 2 }, { x: 12, w: 8, y: 4 }, { x: 30, w: 10, y: 6 }
+  ];
+  platSpecs.forEach((p, idx) => {
+    const h = p.y + 5;
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(p.w, h, 12), new THREE.MeshLambertMaterial({ color: idx % 2 === 0 ? 0x7c4a3a : 0x475569 }));
+    mesh.position.set(p.x, p.y - h / 2, 0); mesh.receiveShadow = true; w.group.add(mesh);
+    w.walkZones.push({ minX: p.x - p.w / 2, maxX: p.x + p.w / 2, minZ: -6, maxZ: 6, yFn: () => p.y });
+  });
+
+  // 3 Chasms (width 10): between -18..-10, -2..2, 16..25
+  const chasmRanges = [[-18.2, -9.8, 0, 2], [-2.2, 8.2, 2, 4], [15.8, 25.2, 4, 6]];
+  chasmRanges.forEach(([x1, x2, y1, y2], idx) => {
+    const midX = (x1 + x2) / 2, len = x2 - x1;
+    const bridge = new THREE.Mesh(
+      new THREE.BoxGeometry(len, 0.3, 3.6),
+      new THREE.MeshStandardMaterial({ color: 0x6366f1, emissive: 0x4f46e5, emissiveIntensity: 0.4, transparent: true, opacity: 0.25 })
+    );
+    bridge.position.set(midX, (y1 + y2) / 2, 0);
+    bridge.rotation.z = Math.atan2(y2 - y1, len);
+    w.group.add(bridge);
+    Vis.p2Bridges.push(bridge);
+
+    w.walkZones.push({
+      minX: x1, maxX: x2, minZ: -2.2, maxZ: 2.2,
+      activeFn: () => S.p2.bridges[idx],
+      yFn: (x) => THREE_LERP(y1, y2, (x - x1) / len)
+    });
+
+    // Bridge Console on left edge of chasm
+    const cx = x1 - 0.8, cy = y1;
+    const con = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.3, 0.8), new THREE.MeshStandardMaterial({ color: 0x4f46e5, emissive: 0x6366f1, emissiveIntensity: 0.55 }));
+    con.position.set(cx, cy + 0.65, -3); w.group.add(con);
+    w.interactables.push({
+      id: `p2_b_${idx}`, x: cx, y: cy + 0.8, z: -3, radius: 3.5,
+      label: () => S.p2.bridges[idx] ? `Bridge ${idx + 1} Built ✓` : `Build Service Bridge ${idx + 1}`,
+      action: () => openP2Bridge(idx)
+    });
+  });
+
+  // Side Governance Detour Walkway (z = +9)
+  const detour = new THREE.Mesh(new THREE.BoxGeometry(62, 0.4, 4.4), new THREE.MeshLambertMaterial({ color: 0x475569 }));
+  detour.position.set(4, -0.2, 9); w.group.add(detour);
+  w.walkZones.push({ minX: -28, maxX: 34, minZ: 6.5, maxZ: 11.5, yFn: () => 0 });
+
+  // Recovery Ramp from detour (z=9, x=24..30) up to Summit Plateau (y=6, z=5..9)
+  const ramp = new THREE.Mesh(new THREE.BoxGeometry(8, 0.35, 3.6), new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.5 }));
+  ramp.position.set(27, 3, 6.2); ramp.rotation.x = -0.78; ramp.visible = false; w.group.add(ramp);
+  Vis.p2DetourRamps.push(ramp);
+  w.walkZones.push({
+    minX: 24, maxX: 33, minZ: 4, maxZ: 9.5,
+    activeFn: () => S.p2.detourFixed,
+    yFn: (x, z) => THREE_LERP(6, 0, Math.max(0, Math.min(1, (z - 4.5) / 4.5)))
+  });
+  w.interactables.push({
+    id: 'p2_detour_sw', x: 20, y: 0.8, z: 9, radius: 3.6,
+    label: 'Stabilize Human+AI Guardrails & Raise Recovery Ramp',
+    visibleFn: () => S.p2.detourActive && !S.p2.detourFixed,
+    action: () => fixP2Detour()
+  });
+
+  addPortalDoor(w, -32, 0, Math.PI / 2, 0x06e6ff, 'Return to Hub Concourse', 'hub');
+
+  // Rahul 5-Level Autonomy Hologram (-24, 0, -5)
+  const holo = new THREE.Group(); holo.position.set(-24, 2.1, -5);
+  for (let i = 0; i < 6; i++) {
+    const o = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), new THREE.MeshStandardMaterial({ color: i === 0 ? 0xf59e0b : 0x38bdf8, emissive: i === 0 ? 0xf59e0b : 0x0ea5e9, emissiveIntensity: 0.8 }));
+    holo.add(o);
+  }
+  w.group.add(holo); Vis.p2Cluster = holo;
+  w.interactables.push({
+    id: 'p2_dial', x: -24, y: 1, z: -5, radius: 3.6,
+    label: 'Rahul’s 5-Level Human + AI Autonomy Dial',
+    action: () => openP2Dial()
+  });
+
+  // Summit Beacon (32, 6, 0)
+  const sum = new THREE.Mesh(new THREE.OctahedronGeometry(1.1, 0), new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.9 }));
+  sum.position.set(32, 7.6, 0); w.group.add(sum);
+  w.interactables.push({
+    id: 'p2_summit', x: 32, y: 6.5, z: 0, radius: 3.6,
+    label: () => S.p2.summitDone ? 'Service Summit Mastered ✓' : 'Activate Service Summit Beacon',
+    action: () => finishP2Summit()
+  });
+}
+
+// ---------- WORLD 3: LUSH EMERALD TALENT GARDENS (P3) ----------
+const P3_GRID = [
+  ['outdated', 'future', 'future', 'evolving', 'outdated'],
+  ['outdated', 'evolving', 'future', 'outdated', 'outdated'],
+  ['outdated', 'future', 'future', 'future', 'outdated'],
+  ['outdated', 'outdated', 'evolving', 'future', 'outdated'],
+  ['outdated', 'outdated', 'future', 'future', 'outdated']
+];
+
+function buildWorldP3() {
+  const w = makeWorldEntry('p3', 'Portal 3: Talent Gardens', 'Pillar 3 · Future-Ready Talent Model', 0x38a169, 0x9ae6b4, { x: 0, y: 0, z: 18, rotY: Math.PI });
+  Worlds.p3 = w;
+
+  // Pond below tiles + North Entrance Terrace + South Sanctuary Terrace
+  const pond = new THREE.Mesh(new THREE.PlaneGeometry(34, 22), new THREE.MeshLambertMaterial({ color: 0x1d4ed8 }));
+  pond.rotation.x = -Math.PI / 2; pond.position.y = -0.35; w.group.add(pond);
+
+  const northDeck = new THREE.Mesh(new THREE.BoxGeometry(24, 0.3, 13), new THREE.MeshLambertMaterial({ color: 0x285e61 }));
+  northDeck.position.set(0, -0.15, 16); w.group.add(northDeck);
+  w.walkZones.push({ minX: -12, maxX: 12, minZ: 9.5, maxZ: 23, yFn: () => 0 });
+
+  const southDeck = new THREE.Mesh(new THREE.BoxGeometry(24, 0.3, 11), new THREE.MeshLambertMaterial({ color: 0x285e61 }));
+  southDeck.position.set(0, -0.15, -15.5); w.group.add(southDeck);
+  w.walkZones.push({ minX: -12, maxX: 12, minZ: -21, maxZ: -9.5, yFn: () => 0 });
+
+  // Stepping stone tile walkZone (x:-9.6..9.6, z:-9.6..9.6)
+  w.walkZones.push({ minX: -9.6, maxX: 9.6, minZ: -9.6, maxZ: 9.6, yFn: () => 0.15 });
+
+  addPortalDoor(w, 0, 21.2, 0, 0x06e6ff, 'Return to Hub Concourse', 'hub');
+
+  // 4-Panel Comic Terminal (0, 0, 13)
+  const term = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.7, 0.8), new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.5 }));
+  term.position.set(0, 0.85, 13); w.group.add(term); w.colliders.push({ x: 0, z: 13, r: 1.0 });
+  w.interactables.push({
+    id: 'p3_comic', x: 0, y: 1, z: 13, radius: 3.4,
+    label: () => S.p3.comicDone ? 'Review Role Talent Comic' : 'Open 4-Panel Role Comic',
+    action: () => openP3Comic()
+  });
+
+  // 5x5 Stepping-Stone Tile Grid
+  for (let r = 0; r < 5; r++) {
+    for (let c = 0; c < 5; c++) {
+      const kind = P3_GRID[r][c];
+      const tx = -7.2 + c * 3.6, tz = 7.2 - r * 3.6;
+      const col = kind === 'future' ? 0x10b981 : kind === 'evolving' ? 0xf59e0b : 0xf43f5e;
+      const tile = new THREE.Mesh(
+        new THREE.BoxGeometry(3.2, 0.34, 3.2),
+        new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.25 })
+      );
+      tile.position.set(tx, 0.05, tz);
+      tile.userData = { kind, tx, tz, phase: (r * 5 + c) * 0.65, solid: true };
+      w.group.add(tile);
+      Vis.p3Tiles.push(tile);
+    }
+  }
+
+  // 3 Floating Skill Sparks
+  [
+    { id: 'coach', name: 'AI Learning Coach Spark', x: -3.6, z: 3.6 },
+    { id: 'partner', name: 'Thinking Partner Spark', x: 0, z: 0 },
+    { id: 'triad', name: 'Intent·Energy·Expression Spark', x: 3.6, z: -3.6 }
+  ].forEach((sp) => {
+    const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.5, 0), new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.9 }));
+    m.position.set(sp.x, 1.55, sp.z); w.group.add(m); Vis.p3Sparks[sp.id] = m;
+    w.interactables.push({
+      id: `p3_sp_${sp.id}`, x: sp.x, y: 1.5, z: sp.z, radius: 2.7,
+      label: `Collect ${sp.name}`, visibleFn: () => !S.p3.sparks.includes(sp.id),
+      action: () => collectP3Spark(sp.id, sp.name)
+    });
+  });
+
+  // Garden Sanctuary (0, 0, -16): 3 Crystal Spires + Beams + Console
+  const spCoords = [[-3.5, -16], [0, -18], [3.5, -16]];
+  const tops = [];
+  spCoords.forEach(([sx, sz]) => {
+    const sp = new THREE.Mesh(new THREE.ConeGeometry(0.65, 2.9, 6), new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.55 }));
+    sp.position.set(sx, 1.45, sz); w.group.add(sp);
+    tops.push(new THREE.Vector3(sx, 2.7, sz));
+  });
+  for (let i = 0; i < 3; i++) {
+    const a = tops[i], b = tops[(i + 1) % 3];
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, a.distanceTo(b), 8), new THREE.MeshBasicMaterial({ color: 0xf59e0b }));
+    beam.position.copy(a).add(b).multiplyScalar(0.5); beam.lookAt(b); beam.rotateX(Math.PI / 2);
+    w.group.add(beam); Vis.p3Beams.push(beam);
+  }
+  w.interactables.push({
+    id: 'p3_trust', x: 0, y: 1.4, z: -15.5, radius: 3.6,
+    label: () => S.p3.trustDone ? 'Trust Network Balanced ✓' : 'Open Trust Network Console',
+    action: () => openP3Trust()
+  });
+}
+
+// ---------- WORLD 4: SUNSET CITY CONTROL TOWER (P4) ----------
+function buildWorldP4() {
+  const w = makeWorldEntry('p4', 'Portal 4: Control Tower', 'Pillar 4 · Making AI Real for Clients', 0x312e81, 0x4c1d95, { x: 0, y: 0, z: 15, rotY: Math.PI });
+  Worlds.p4 = w;
+  w.walkZones.push({ minX: -16, maxX: 16, minZ: -16, maxZ: 20, yFn: () => 0 });
+
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(34, 0.4, 38), new THREE.MeshLambertMaterial({ color: 0x27272a }));
+  deck.position.y = -0.2; deck.receiveShadow = true; w.group.add(deck);
+  const trim = new THREE.Mesh(new THREE.BoxGeometry(34.4, 0.25, 38.4), new THREE.MeshLambertMaterial({ color: 0xd97706 }));
+  trim.position.y = -0.35; w.group.add(trim);
+
+  // Distant City Skyline Silhouettes
+  for (let i = 0; i < 16; i++) {
+    const ang = (i / 16) * Math.PI * 2;
+    const h = 10 + (i % 4) * 5;
+    const bldg = new THREE.Mesh(new THREE.BoxGeometry(4, h, 4), new THREE.MeshLambertMaterial({ color: 0x1e1b4b }));
+    bldg.position.set(Math.cos(ang) * 32, h / 2 - 12, Math.sin(ang) * 32);
+    w.group.add(bldg);
+  }
+
+  addPortalDoor(w, 0, 18, 0, 0x06e6ff, 'Return to Hub Concourse', 'hub');
+
+  // 3 Detective Desks
+  [
+    { id: 'dossier', title: 'Anita’s Pilot Dossier', x: -10, z: 6 },
+    { id: 'logs', title: 'Telemetry & Security Logs', x: 10, z: 6 },
+    { id: 'interviews', title: 'Stakeholder Interviews', x: -10, z: -6 }
+  ].forEach((d) => {
+    const desk = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.0, 1.3), new THREE.MeshStandardMaterial({ color: 0x3b4d63, emissive: 0xf59e0b, emissiveIntensity: 0.3 }));
+    desk.position.set(d.x, 0.5, d.z); w.group.add(desk); w.colliders.push({ x: d.x, z: d.z, r: 1.2 });
+    w.interactables.push({
+      id: `p4_d_${d.id}`, x: d.x, y: 1, z: d.z, radius: 3.3,
+      label: `Inspect Desk: ${d.title}`, action: () => openP4Desk(d.id, d.title)
+    });
+  });
+
+  // Central Transformation Control Desk (0,0,0)
+  const center = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.6, 1.2, 12), new THREE.MeshStandardMaterial({ color: 0xd97706, emissive: 0xf59e0b, emissiveIntensity: 0.45 }));
+  center.position.set(0, 0.6, 0); w.group.add(center); w.colliders.push({ x: 0, z: 0, r: 1.6 });
+  w.interactables.push({
+    id: 'p4_console', x: 0, y: 1, z: 0, radius: 3.6,
+    label: () => !S.p4.boardDone ? 'Open Clue-Link Investigation Board' : 'Open Value Engine Budget Console',
+    action: () => openP4Console()
+  });
+
+  // 3 Spawnable Crisis Pillars
+  [
+    { id: 'innovate', name: 'Innovate Crisis Pillar', x: 0, z: -10 },
+    { id: 'build', name: 'Build Crisis Pillar', x: 10, z: -6 },
+    { id: 'scale', name: 'Scale Crisis Pillar', x: -6, z: -10 }
+  ].forEach((n) => {
+    const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 3.2, 8), new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xe11d48, emissiveIntensity: 0.85 }));
+    pil.position.set(n.x, 1.6, n.z); pil.visible = false; w.group.add(pil);
+    Vis.p4Nodes[n.id] = pil;
+    w.interactables.push({
+      id: `p4_n_${n.id}`, x: n.x, y: 1.5, z: n.z, radius: 3.2,
+      label: `Stabilize ${n.name}`, visibleFn: () => S.p4.boardDone && !S.p4.nodesFixed.includes(n.id),
+      action: () => fixP4Node(n.id, n.name)
+    });
+  });
+}
+
+// ---------- WORLD 5: STARLIT GLOBAL ECOSYSTEM NEXUS (P5) ----------
+function buildWorldP5() {
+  const w = makeWorldEntry('p5', 'Portal 5: Global Ecosystem Nexus', 'Pillar 5 · AI Ecosystem Play', 0x0b1120, 0x1e1b4b, { x: 0, y: 0, z: 18, rotY: Math.PI });
+  Worlds.p5 = w;
+  w.walkZones.push({ minX: -20, maxX: 20, minZ: -20, maxZ: 23, yFn: () => 0 });
+
+  const arena = new THREE.Mesh(new THREE.CylinderGeometry(20, 20.5, 0.35, 48), new THREE.MeshLambertMaterial({ color: 0x1e1b4b }));
+  arena.position.y = -0.18; arena.receiveShadow = true; w.group.add(arena);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(13, 0.14, 10, 48), new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0xa855f7, emissiveIntensity: 0.6 }));
+  ring.rotation.x = Math.PI / 2; ring.position.y = 0.04; w.group.add(ring);
+
+  // Starfield particles
+  const starGeo = new THREE.BufferGeometry();
+  const verts = [];
+  for (let i = 0; i < 240; i++) {
+    verts.push((Math.random() - 0.5) * 110, 8 + Math.random() * 45, (Math.random() - 0.5) * 110);
+  }
+  starGeo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  w.group.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xe2e8f0, size: 0.35 })));
+
+  addPortalDoor(w, 0, 20.5, 0, 0x06e6ff, 'Return to Hub Concourse', 'hub');
+
+  // Giant Rotating Holographic Earth (0, 4, 0)
+  const earth = new THREE.Mesh(new THREE.SphereGeometry(2.5, 20, 20), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x6366f1, emissiveIntensity: 0.45, wireframe: true }));
+  earth.position.set(0, 4, 0); w.group.add(earth); Vis.p5Earth = earth;
+  w.colliders.push({ x: 0, z: 0, r: 2.2 });
+  w.interactables.push({
+    id: 'p5_earth', x: 0, y: 1.5, z: 0, radius: 4.4,
+    label: () => S.p5.globeDone ? 'Global Ecosystem Orchestrated ✓' : 'Open Alliance Strategy Board (Earth)',
+    action: () => openP5Alliance()
+  });
+
+  // 5 Global Partner Stations at radius 13
+  const earthCenter = new THREE.Vector3(0, 4, 0);
+  [
+    { id: 'ent', name: 'Enterprise & Cloud CoEs', col: 0x38bdf8 },
+    { id: 'deep', name: 'Deep Tech Labs (Anthropic/OpenAI/NVIDIA/Mistral)', col: 0xa855f7 },
+    { id: 'native', name: 'AI-Native Startups', col: 0x10b981 },
+    { id: 'hyper', name: 'TCS HyperVault (with TPG)', col: 0xf59e0b },
+    { id: 'ma', name: 'Strategic M&A Hub', col: 0xf43f5e }
+  ].forEach((st, idx) => {
+    const ang = (idx / 5) * Math.PI * 2 - Math.PI / 2;
+    const sx = Math.cos(ang) * 13, sz = Math.sin(ang) * 13;
+    const kiosk = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.05, 1.6, 8), new THREE.MeshStandardMaterial({ color: st.col, emissive: st.col, emissiveIntensity: 0.5 }));
+    kiosk.position.set(sx, 0.8, sz); w.group.add(kiosk); w.colliders.push({ x: sx, z: sz, r: 1.1 });
+
+    const startVec = new THREE.Vector3(sx, 1.6, sz);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, startVec.distanceTo(earthCenter), 8), new THREE.MeshBasicMaterial({ color: st.col }));
+    beam.position.copy(startVec).add(earthCenter).multiplyScalar(0.5); beam.lookAt(earthCenter); beam.rotateX(Math.PI / 2);
+    beam.visible = false; w.group.add(beam); Vis.p5Beams[st.id] = beam;
+
+    w.interactables.push({
+      id: `p5_st_${st.id}`, x: sx, y: 1, z: sz, radius: 3.3,
+      label: () => S.p5.stations.includes(st.id) ? `${st.name} Linked ✓` : `Link ${st.name}`,
+      action: () => visitP5Station(st.id, st.name)
+    });
+  });
+}
+
+// Software Fallback World Data Setup (if WebGL blocked)
+function initWorldsDataOnly() {
+  const specs = [
+    ['hub', 'TCS Grand Concourse', 'Central Hub', 0x4da8da, 0x7ec8e3, { x: 0, y: 0, z: 7.5 }],
+    ['p1', 'Portal 1: AI Foundry Lab', 'Pillar 1', 0x0f2942, 0x163b5c, { x: 0, y: 0, z: 14 }],
+    ['p2', 'Portal 2: Service Mountain', 'Pillar 2', 0xf59e0b, 0xfdba74, { x: -28, y: 0, z: 0 }],
+    ['p3', 'Portal 3: Talent Gardens', 'Pillar 3', 0x38a169, 0x9ae6b4, { x: 0, y: 0, z: 18 }],
+    ['p4', 'Portal 4: Control Tower', 'Pillar 4', 0x312e81, 0x4c1d95, { x: 0, y: 0, z: 15 }],
+    ['p5', 'Portal 5: Ecosystem Nexus', 'Pillar 5', 0x0b1120, 0x1e1b4b, { x: 0, y: 0, z: 18 }]
+  ];
+  specs.forEach(([id, t, sub, sky, fog, sp]) => {
+    Worlds[id] = { id, title: t, sub, skyHex: sky, fogHex: fog, spawn: sp, group: null, walkZones: [{ minX: -35, maxX: 35, minZ: -35, maxZ: 35, yFn: () => 0 }], colliders: [], interactables: [] };
+  });
+  Worlds.hub.interactables.push(
+    { id: 'hub_codex', x: 0, y: 1.5, z: 0, radius: 4.3, label: 'Open 3×5 Codex Spire', action: () => openCodex() },
+    { id: 'hub_rahul', x: 6, y: 0, z: -5, radius: 3.3, label: 'Talk to Rahul', action: () => talkHubRahul() },
+    { id: 'hub_anita', x: -6, y: 0, z: -5, radius: 3.3, label: 'Talk to Anita', action: () => talkHubAnita() },
+    { id: 'hub_p1', x: 0, y: 1.5, z: -20, radius: 3.5, label: 'Enter Portal 1', action: () => enterWorld('p1') },
+    { id: 'hub_p2', x: 13.1, y: 1.5, z: -15.1, radius: 3.5, label: 'Enter Portal 2', action: () => S.unlockedPillar >= 2 ? enterWorld('p2') : toast('Complete Pillar 1 first!') },
+    { id: 'hub_p3', x: 19.8, y: 1.5, z: -2.6, radius: 3.5, label: 'Enter Portal 3', action: () => S.unlockedPillar >= 3 ? enterWorld('p3') : toast('Complete Pillar 2 first!') },
+    { id: 'hub_p4', x: -19.8, y: 1.5, z: -2.6, radius: 3.5, label: 'Enter Portal 4', action: () => S.unlockedPillar >= 4 ? enterWorld('p4') : toast('Complete Pillar 3 first!') },
+    { id: 'hub_p5', x: -13.1, y: 1.5, z: -15.1, radius: 3.5, label: 'Enter Portal 5', action: () => S.unlockedPillar >= 5 ? enterWorld('p5') : toast('Complete Pillar 4 first!') }
+  );
+  Worlds.p1.interactables.push(
+    { id: 'r1', x: 0, y: 1.5, z: 17.5, radius: 3.4, label: 'Return to Hub', action: () => enterWorld('hub') },
+    { id: 'p1t', x: 0, y: 1, z: 6, radius: 3.4, label: 'Open MAX Story & Dilemma', action: () => openP1Story() },
+    { id: 'p1g', x: 0, y: 1.6, z: -4, radius: 3, label: 'Remediate Glitch', visibleFn: () => S.p1.glitch && !S.p1.glitchFixed, action: () => fixP1Glitch() },
+    { id: 'p1c1', x: -10, y: 1.6, z: 0, radius: 3, label: 'Collect Customer Zero Crystal', visibleFn: () => !S.p1.crystals.includes('cz'), action: () => collectP1Crystal('cz', 'Customer Zero Crystal') },
+    { id: 'p1c2', x: 10, y: 1.6, z: 0, radius: 3, label: 'Collect AI Foundry Crystal', visibleFn: () => !S.p1.crystals.includes('foundry'), action: () => collectP1Crystal('foundry', 'AI Foundry Crystal') },
+    { id: 'p1c3', x: -10, y: 1.6, z: -10, radius: 3, label: 'Collect AI Fluency Crystal', visibleFn: () => !S.p1.crystals.includes('fluency'), action: () => collectP1Crystal('fluency', 'AI Fluency Crystal') },
+    { id: 'p1c4', x: 10, y: 1.6, z: -10, radius: 3, label: 'Collect AI Fridays Crystal', visibleFn: () => !S.p1.crystals.includes('fridays'), action: () => collectP1Crystal('fridays', 'AI Fridays Crystal') },
+    { id: 'p1core', x: 0, y: 1.5, z: -15, radius: 3.6, label: 'Activate Sequence Core', action: () => openP1Core() }
+  );
+  Worlds.p2.interactables.push(
+    { id: 'r2', x: -32, y: 1.5, z: 0, radius: 3.4, label: 'Return to Hub', action: () => enterWorld('hub') },
+    { id: 'p2d', x: -24, y: 1, z: -5, radius: 3.6, label: 'Rahul 5-Level Autonomy Dial', action: () => openP2Dial() },
+    { id: 'p2b0', x: -19, y: 1, z: -3, radius: 3.6, label: 'Build Bridge 1', action: () => openP2Bridge(0) },
+    { id: 'p2b1', x: -3, y: 1, z: -3, radius: 3.6, label: 'Build Bridge 2', action: () => openP2Bridge(1) },
+    { id: 'p2b2', x: 15, y: 1, z: -3, radius: 3.6, label: 'Build Bridge 3', action: () => openP2Bridge(2) },
+    { id: 'p2det', x: 20, y: 1, z: 9, radius: 3.6, label: 'Raise Detour Ramp', visibleFn: () => S.p2.detourActive && !S.p2.detourFixed, action: () => fixP2Detour() },
+    { id: 'p2sum', x: 32, y: 1, z: 0, radius: 3.6, label: 'Activate Summit Beacon', action: () => finishP2Summit() }
+  );
+  Worlds.p3.interactables.push(
+    { id: 'r3', x: 0, y: 1.5, z: 21.2, radius: 3.4, label: 'Return to Hub', action: () => enterWorld('hub') },
+    { id: 'p3c', x: 0, y: 1, z: 13, radius: 3.5, label: 'Open 4-Panel Comic', action: () => openP3Comic() },
+    { id: 'p3s1', x: -3.6, y: 1.5, z: 3.6, radius: 2.8, label: 'Collect Coach Spark', visibleFn: () => !S.p3.sparks.includes('coach'), action: () => collectP3Spark('coach', 'AI Learning Coach Spark') },
+    { id: 'p3s2', x: 0, y: 1.5, z: 0, radius: 2.8, label: 'Collect Partner Spark', visibleFn: () => !S.p3.sparks.includes('partner'), action: () => collectP3Spark('partner', 'Thinking Partner Spark') },
+    { id: 'p3s3', x: 3.6, y: 1.5, z: -3.6, radius: 2.8, label: 'Collect Triad Spark', visibleFn: () => !S.p3.sparks.includes('triad'), action: () => collectP3Spark('triad', 'Intent·Energy·Expression Spark') },
+    { id: 'p3tr', x: 0, y: 1.4, z: -15.5, radius: 3.6, label: 'Open Trust Network Console', action: () => openP3Trust() }
+  );
+  Worlds.p4.interactables.push(
+    { id: 'r4', x: 0, y: 1.5, z: 18, radius: 3.4, label: 'Return to Hub', action: () => enterWorld('hub') },
+    { id: 'p4d1', x: -10, y: 1, z: 6, radius: 3.3, label: 'Inspect Pilot Dossier', action: () => openP4Desk('dossier', 'Anita’s Pilot Dossier') },
+    { id: 'p4d2', x: 10, y: 1, z: 6, radius: 3.3, label: 'Inspect Telemetry Logs', action: () => openP4Desk('logs', 'Telemetry & Security Logs') },
+    { id: 'p4d3', x: -10, y: 1, z: -6, radius: 3.3, label: 'Inspect Interviews', action: () => openP4Desk('interviews', 'Stakeholder Interviews') },
+    { id: 'p4con', x: 0, y: 1, z: 0, radius: 3.6, label: 'Open Control Desk', action: () => openP4Console() },
+    { id: 'p4n1', x: 0, y: 1.5, z: -10, radius: 3.2, label: 'Stabilize Innovate Pillar', visibleFn: () => S.p4.boardDone && !S.p4.nodesFixed.includes('innovate'), action: () => fixP4Node('innovate', 'Innovate Crisis Pillar') },
+    { id: 'p4n2', x: 10, y: 1.5, z: -6, radius: 3.2, label: 'Stabilize Build Pillar', visibleFn: () => S.p4.boardDone && !S.p4.nodesFixed.includes('build'), action: () => fixP4Node('build', 'Build Crisis Pillar') },
+    { id: 'p4n3', x: -6, y: 1.5, z: -10, radius: 3.2, label: 'Stabilize Scale Pillar', visibleFn: () => S.p4.boardDone && !S.p4.nodesFixed.includes('scale'), action: () => fixP4Node('scale', 'Scale Crisis Pillar') }
+  );
+  Worlds.p5.interactables.push(
+    { id: 'r5', x: 0, y: 1.5, z: 20.5, radius: 3.4, label: 'Return to Hub', action: () => enterWorld('hub') },
+    { id: 'p5g', x: 0, y: 1.5, z: 0, radius: 4.4, label: 'Open Alliance Board (Earth)', action: () => openP5Alliance() }
+  );
+  ['ent', 'deep', 'native', 'hyper', 'ma'].forEach((id, idx) => {
+    const ang = (idx / 5) * Math.PI * 2 - Math.PI / 2;
+    Worlds.p5.interactables.push({ id: `p5s_${id}`, x: Math.cos(ang) * 13, y: 1, z: Math.sin(ang) * 13, radius: 3.4, label: `Link Station ${idx + 1}`, action: () => visitP5Station(id, id.toUpperCase()) });
+  });
+}
+
+/* ============================================================================
+   6. ONBOARDING FLOW (TITLE, 5-SCENE INTRO, 3D PEDESTAL, DESCENT)
+   ============================================================================ */
+const INTRO_SCENES = [
+  {
+    title: 'Scene 1 · The Civilizational Shift',
+    caption: 'Chairman Natarajan Chandrasekaran: AI is becoming the infrastructure of intelligence—not just a layer, but the operating foundation.',
+    cam: { x: 0, y: 10, z: 18, lx: 0, ly: 3, lz: 0 }, mood: 'hub'
+  },
+  {
+    title: 'Scene 2 · The Experimentation Trap',
+    caption: 'Across industries, enterprises are drowning in hype, model sprawl, and isolated pilots that never scale into real value.',
+    cam: { x: -16, y: 10, z: 14, lx: -6, ly: 1.5, lz: -5 }, mood: 'tense'
+  },
+  {
+    title: 'Scene 3 · A Bold Aspiration',
+    caption: 'TCS’s vision: “We will be the world’s largest AI-led technology services company”—anchored by deep client context.',
+    cam: { x: 14, y: 12, z: 14, lx: 0, ly: 3.5, lz: 0 }, mood: 'hub'
+  },
+  {
+    title: 'Scene 4 · Five Connected Pillars',
+    caption: 'Five dimensional energy conduits ignite across the Grand Concourse—uniting culture, services, talent, clients, and ecosystems.',
+    cam: { x: 0, y: 26, z: 32, lx: 0, ly: 1, lz: -6 }, mood: 'conduits'
+  },
+  {
+    title: 'Scene 5 · Step Into Your Role',
+    caption: 'Customize your hero and corporate role on the 3D pedestal before entering Portal 1.',
+    cam: { x: -3.5, y: 2.8, z: 13.5, lx: -1.1, ly: 1.4, lz: 7.5 }, mood: 'hub'
+  }
+];
+let introIdx = 0, descentT = 0;
+
+function toggleAudio() {
+  SFX.setEnabled(!SFX.enabled);
+  document.getElementById('btnTitleAudio').textContent = SFX.enabled ? '🔊 Sound: ON' : '🔇 Sound: OFF';
+  document.getElementById('btnHudAudio').textContent = SFX.enabled ? '🔊' : '🔇';
+  if (SFX.enabled) SFX.click();
+}
+
+function startFromTitle() {
+  SFX.chime();
+  document.getElementById('screenTitle').classList.add('hidden');
+  if (S.introDone) {
+    // Resume directly into saved world with smooth sky-descent
+    S.phase = 'descent';
+    descentT = 0;
+    document.getElementById('descentHud').classList.remove('hidden');
+    if (S.world !== 'hub') enterWorld(S.world);
+  } else {
+    beginIntro();
+  }
+}
+
+function replayIntroFromTitle() {
+  SFX.chime();
+  document.getElementById('screenTitle').classList.add('hidden');
+  beginIntro();
+}
+
+function confirmResetSave() {
+  if (confirm('Reset all saved 5 Pillars progress, XP, and Badges?')) {
+    localStorage.removeItem(SAVE_KEY);
+    location.reload();
+  }
+}
+
+function beginIntro() {
+  S.phase = 'intro';
+  introIdx = 0;
+  document.getElementById('screenIntro').classList.remove('hidden');
+  renderIntro();
+}
+
+function renderIntro() {
+  const sc = INTRO_SCENES[introIdx];
+  document.getElementById('introSceneTag').textContent = `STORY SCENE ${introIdx + 1} OF 5`;
+  document.getElementById('introTitle').textContent = sc.title;
+  document.getElementById('introCaption').textContent = sc.caption;
+  document.getElementById('btnIntroNext').textContent = introIdx === 4 ? 'Customize Hero & Role →' : 'Continue →';
+  document.getElementById('introDots').innerHTML = INTRO_SCENES.map((_, i) =>
+    `<span class="scene-dot ${i === introIdx ? 'active' : i < introIdx ? 'done' : ''}"></span>`
+  ).join('');
+
+  if (useWebGL && scene) {
+    scene.background.setHex(sc.mood === 'tense' ? 0x334155 : 0x4da8da);
+    scene.fog = new THREE.FogExp2(sc.mood === 'tense' ? 0x475569 : 0x7ec8e3, sc.mood === 'tense' ? 0.015 : 0.0065);
+    Vis.hubConduits.forEach((b) => (b.material.opacity = sc.mood === 'conduits' ? 0.72 : 0));
+  }
+  SFX.chime();
+}
+
+function nextIntroScene() {
+  if (introIdx < 4) { introIdx++; renderIntro(); }
+  else skipIntro();
+}
+
+function skipIntro() {
+  S.introDone = true;
+  if (useWebGL && scene) {
+    scene.background.setHex(0x4da8da);
+    scene.fog = new THREE.FogExp2(0x7ec8e3, 0.0065);
+    Vis.hubConduits.forEach((b) => (b.material.opacity = 0));
+  }
+  document.getElementById('screenIntro').classList.add('hidden');
+  openRoleScreen();
+}
+
+function openRoleScreen() {
+  S.phase = 'role';
+  document.getElementById('screenRole').classList.remove('hidden');
+  document.getElementById('inputPlayerName').value = S.playerName;
+  if (pedestalMesh) pedestalMesh.visible = true;
+  renderRoleUI();
+}
+
+function renderRoleUI() {
+  document.getElementById('styleRow').innerHTML = HERO_STYLES.map((st) => `
+    <button class="pick-card ${S.avatarStyle === st.id ? 'active' : ''}" style="text-align:center;" onclick="selectHeroStyle('${st.id}')">
+      <div style="font-weight:700; font-size:12px;">${st.name}</div>
+    </button>
+  `).join('');
+
+  document.getElementById('roleGrid').innerHTML = PRESET_ROLES.map((r) => `
+    <button class="pick-card ${!S.isCustomRole && S.roleKey === r.id ? 'active' : ''}" onclick="selectPresetRole('${r.id}')">
+      <div style="font-weight:700; font-size:12.5px;">${r.title}</div>
+      <div style="font-size:10.5px; color:${r.color}; font-weight:600;">${r.tag}</div>
+    </button>
+  `).join('');
+  updateRoleNote();
+}
+
+function selectHeroStyle(id) {
+  SFX.click();
+  applyHeroStyle(id);
+  renderRoleUI();
+}
+
+function selectPresetRole(id) {
+  SFX.click();
+  S.roleKey = id;
+  S.isCustomRole = false;
+  document.getElementById('inputCustomRole').value = '';
+  renderRoleUI();
+}
+
+function updateRoleNote() {
+  const custom = document.getElementById('inputCustomRole').value.trim();
+  const track = inferTrack(custom, S.roleKey);
+  const preset = PRESET_ROLES.find((r) => r.id === track) || PRESET_ROLES[0];
+  document.getElementById('rolePreviewNote').textContent = custom
+    ? `Custom "${custom}" → ${preset.title} track`
+    : `Scenario Track: ${preset.title}`;
+}
+document.getElementById('inputCustomRole').addEventListener('input', updateRoleNote);
+
+function confirmRoleAndDescend() {
+  SFX.fanfare();
+  const nameVal = document.getElementById('inputPlayerName').value.trim();
+  const customVal = document.getElementById('inputCustomRole').value.trim();
+  const track = inferTrack(customVal, S.roleKey);
+  const preset = PRESET_ROLES.find((r) => r.id === track) || PRESET_ROLES[0];
+  S.playerName = nameVal || 'Alex Mercer';
+  S.roleKey = track;
+  S.isCustomRole = !!customVal;
+  S.roleDisplay = customVal || preset.title;
+  if (!S.achievements.includes('transformation_explorer')) S.achievements.push('transformation_explorer');
+  saveGame();
+
+  document.getElementById('screenRole').classList.add('hidden');
+  if (pedestalMesh) pedestalMesh.visible = false;
+  S.phase = 'descent';
+  descentT = 0;
+  document.getElementById('descentHud').classList.remove('hidden');
+}
+
+function finishDescent() {
+  if (S.phase !== 'descent') return;
+  S.phase = 'play';
+  document.getElementById('descentHud').classList.add('hidden');
+  document.getElementById('hud').classList.remove('hidden');
+  saveGame();
+  updateHud();
+  toast(`Welcome, ${S.playerName} (${S.roleDisplay})! Enter Portal 1 North or chat with Rahul & Anita.`, '#38bdf8');
+}
+
+/* ============================================================================
+   7. WALL-SLIDING COLLISIONS, HYBRID CONTROLS, SOFTWARE 3D & MAIN LOOP
+   ============================================================================ */
+const keysDown = new Set();
+const touchDirs = { up: false, down: false, left: false, right: false };
+
+function sampleWalkY(world, x, z) {
+  for (const wz of world.walkZones) {
+    if (wz.activeFn && !wz.activeFn()) continue;
+    if (x >= wz.minX && x <= wz.maxX && z >= wz.minZ && z <= wz.maxZ) {
+      return wz.yFn(x, z);
+    }
+  }
+  return null;
+}
+
+function isValidPos(x, z) {
+  const w = Worlds[activeWorldId];
+  if (!w) return { ok: false, y: 0 };
+  for (const c of w.colliders) {
+    if (c.gateId && S.unlockedPillar >= c.gateId) continue;
+    if (Math.hypot(x - c.x, z - c.z) < c.r + 0.48) return { ok: false, y: Player.y };
+  }
+  const gy = sampleWalkY(w, x, z);
+  if (gy === null || Math.abs(gy - Player.y) > 2.0) return { ok: false, y: Player.y };
+  return { ok: true, y: gy };
+}
+
+function bindInputs(canvas) {
+  let drag = false, moved = 0, lx = 0, ly = 0;
+  canvas.addEventListener('pointerdown', (e) => { drag = true; moved = 0; lx = e.clientX; ly = e.clientY; });
+  window.addEventListener('pointermove', (e) => {
+    if (!drag || S.phase !== 'play') return;
+    const dx = e.clientX - lx, dy = e.clientY - ly;
+    moved += Math.hypot(dx, dy);
+    camYaw -= dx * 0.0065;
+    camPitch = Math.max(0.18, Math.min(1.05, camPitch + dy * 0.0045));
+    lx = e.clientX; ly = e.clientY;
+  });
+  window.addEventListener('pointerup', (e) => {
+    if (!drag) return;
+    drag = false;
+    if (moved < 7 && S.phase === 'play' && !isUiBlocking() && !S.transitioning) {
+      handleGroundClick(e.clientX, e.clientY, canvas);
+    }
+  });
+  canvas.addEventListener('wheel', (e) => {
+    if (S.phase === 'play') camDist = Math.max(6.5, Math.min(26, camDist + e.deltaY * 0.012));
+  }, { passive: true });
+}
+
+function handleGroundClick(cx, cy, canvas) {
+  if (!useWebGL || !camera) return;
+  const r = canvas.getBoundingClientRect();
+  const ndc = new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+  const ray = new THREE.Raycaster(); ray.setFromCamera(ndc, camera);
+  const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -Player.y);
+  const pt = new THREE.Vector3();
+  if (ray.ray.intersectPlane(plane, pt)) {
+    let best = null, bestD = 3.2;
+    for (const it of Worlds[activeWorldId].interactables) {
+      if (it.visibleFn && !it.visibleFn()) continue;
+      const d = Math.hypot(it.x - pt.x, it.z - pt.z);
+      if (d < bestD) { bestD = d; best = it; }
+    }
+    Player.target = { x: pt.x, z: pt.z, auto: best };
+    if (clickRipple) {
+      clickRipple.position.set(pt.x, Player.y + 0.12, pt.z);
+      clickRipple.visible = true;
+    }
+  }
+}
+
+window.addEventListener('keydown', (e) => {
+  const tag = document.activeElement?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA') {
+    if (e.key === 'Enter' && S.phase === 'role') confirmRoleAndDescend();
+    return;
+  }
+  const k = e.key.toLowerCase();
+  keysDown.add(k);
+  if (S.phase === 'title' && (k === ' ' || k === 'enter')) { e.preventDefault(); startFromTitle(); return; }
+  if (k === 'escape') { closeDialogue(); closeModal(); return; }
+  if (S.phase === 'play' && !isUiBlocking() && !S.transitioning && (k === 'e' || k === ' ')) {
+    e.preventDefault(); triggerProximity();
+  }
+});
+window.addEventListener('keyup', (e) => keysDown.delete(e.key.toLowerCase()));
+
+document.querySelectorAll('.dpad-btn[data-dir]').forEach((b) => {
+  const d = b.dataset.dir;
+  b.addEventListener('pointerdown', (e) => { e.preventDefault(); touchDirs[d] = true; });
+  b.addEventListener('pointerup', () => (touchDirs[d] = false));
+  b.addEventListener('pointerleave', () => (touchDirs[d] = false));
+});
+
+function isUiBlocking() {
+  return !document.getElementById('dialogueOverlay').classList.contains('hidden') ||
+         !document.getElementById('panelModal').classList.contains('hidden');
+}
+
+let nearbyObj = null;
+function updatePlayer(dt) {
+  if (S.phase !== 'play' || isUiBlocking() || S.transitioning) return;
+
+  let mx = 0, mz = 0;
+  if (keysDown.has('w') || keysDown.has('arrowup') || touchDirs.up) mz -= 1;
+  if (keysDown.has('s') || keysDown.has('arrowdown') || touchDirs.down) mz += 1;
+  if (keysDown.has('a') || keysDown.has('arrowleft') || touchDirs.left) mx -= 1;
+  if (keysDown.has('d') || keysDown.has('arrowright') || touchDirs.right) mx += 1;
+
+  const speed = Date.now() < S.toolkit.thrustersUntil ? 14.5 : 10.0;
+  let vx = 0, vz = 0;
+
+  if (mx !== 0 || mz !== 0) {
+    Player.target = null;
+    if (clickRipple) clickRipple.visible = false;
+    const len = Math.hypot(mx, mz);
+    const nx = mx / len, nz = mz / len;
+    const cosY = Math.cos(camYaw), sinY = Math.sin(camYaw);
+    vx = (nx * cosY + nz * sinY) * speed;
+    vz = (-nx * sinY + nz * cosY) * speed;
+  } else if (Player.target) {
+    const dx = Player.target.x - Player.x, dz = Player.target.z - Player.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist < 0.75) {
+      const auto = Player.target.auto;
+      Player.target = null;
+      if (clickRipple) clickRipple.visible = false;
+      if (auto && Math.hypot(auto.x - Player.x, auto.z - Player.z) <= auto.radius + 1.1) auto.action();
+    } else {
+      vx = (dx / dist) * speed;
+      vz = (dz / dist) * speed;
+    }
+  }
+
+  let moving = false;
+  if (vx !== 0 || vz !== 0) {
+    const nx = Player.x + vx * dt, nz = Player.z + vz * dt;
+    const full = isValidPos(nx, nz);
+    if (full.ok) {
+      Player.x = nx; Player.z = nz; Player.y = full.y; moving = true;
+    } else {
+      // Smooth wall sliding along X or Z independently
+      const slideX = isValidPos(nx, Player.z);
+      const slideZ = isValidPos(Player.x, nz);
+      if (slideX.ok) { Player.x = nx; Player.y = slideX.y; moving = true; }
+      else if (slideZ.ok) { Player.z = nz; Player.y = slideZ.y; moving = true; }
+    }
+    Player.rotY = Math.atan2(vx, vz);
+  }
+
+  if (moving) Player.walkPhase += dt * 11;
+  else Player.walkPhase = 0;
+
+  // Pillar 3 Talent Gardens gentle hop onto nearest solid edge if tile fades
+  if (activeWorldId === 'p3' && Math.abs(Player.x) <= 9.2 && Math.abs(Player.z) <= 9.2) {
+    for (const t of Vis.p3Tiles) {
+      if (!t.userData.solid && Math.abs(Player.x - t.userData.tx) < 1.35 && Math.abs(Player.z - t.userData.tz) < 1.35) {
+        SFX.error();
+        Player.x = 0; Player.z = 11.2; Player.y = 0; Player.target = null;
+        toast('Outdated skill tile faded! Hopped gently onto the garden edge.', '#fbbf24');
+        break;
+      }
+    }
+  }
+
+  // Proximity prompt
+  const w = Worlds[activeWorldId];
+  let best = null, bestD = Infinity;
+  for (const it of w.interactables) {
+    if (it.visibleFn && !it.visibleFn()) continue;
+    const d = Math.hypot(it.x - Player.x, it.z - Player.z);
+    if (d <= it.radius && d < bestD) { bestD = d; best = it; }
+  }
+  nearbyObj = best;
+  const pEl = document.getElementById('hudPrompt');
+  if (best) {
+    pEl.textContent = `[E] ${typeof best.label === 'function' ? best.label() : best.label} →`;
+    pEl.classList.remove('hidden');
+  } else {
+    pEl.classList.add('hidden');
+  }
+}
+
+function triggerProximity() {
+  if (nearbyObj) { SFX.click(); nearbyObj.action(); }
+}
+
+function drawRadar() {
+  const rc = document.getElementById('radarCanvas');
+  if (!rc) return;
+  const c = rc.getContext('2d'), w = rc.width, h = rc.height, mid = w / 2;
+  c.clearRect(0, 0, w, h);
+  c.fillStyle = 'rgba(8, 15, 36, 0.92)'; c.fillRect(0, 0, w, h);
+  c.strokeStyle = 'rgba(56,189,248,0.22)'; c.lineWidth = 1;
+  c.beginPath(); c.moveTo(mid, 0); c.lineTo(mid, h); c.moveTo(0, mid); c.lineTo(w, mid); c.stroke();
+
+  const scale = activeWorldId === 'p2' ? 1.25 : 1.9;
+  Worlds[activeWorldId].interactables.forEach((it) => {
+    if (it.visibleFn && !it.visibleFn()) return;
+    c.fillStyle = it.id.includes('portal') ? '#f59e0b' : '#38bdf8';
+    c.beginPath(); c.arc(mid + (it.x - Player.x) * scale, mid + (it.z - Player.z) * scale, 3.2, 0, Math.PI * 2); c.fill();
+  });
+  c.fillStyle = '#ffffff';
+  c.beginPath(); c.arc(mid, mid, 4, 0, Math.PI * 2); c.fill();
+}
+
+function renderSoftwareWorld(elapsed) {
+  const c = document.querySelector('#renderHost canvas');
+  if (!c) return;
+  const ctx = c.getContext('2d'), w = c.width, h = c.height;
+  const world = Worlds[activeWorldId];
+  ctx.fillStyle = '#' + world.skyHex.toString(16).padStart(6, '0');
+  ctx.fillRect(0, 0, w, h * 0.54);
+  ctx.fillStyle = activeWorldId === 'hub' ? '#2e7d5b' : '#1e3a5f';
+  ctx.fillRect(0, h * 0.54, w, h * 0.46);
+
+  const cx = Player.x + Math.sin(camYaw) * camDist;
+  const cy = Player.y + 7.5;
+  const cz = Player.z + Math.cos(camYaw) * camDist;
+  function proj(wx, wy, wz) {
+    const dx = wx - cx, dy = wy - cy, dz = wz - cz;
+    const cosY = Math.cos(-camYaw), sinY = Math.sin(-camYaw);
+    const rx = dx * cosY - dz * sinY, rz = dx * sinY + dz * cosY;
+    const cosP = Math.cos(camPitch), sinP = Math.sin(camPitch);
+    const ry = dy * cosP + rz * sinP, tz = -dy * sinP + rz * cosP;
+    if (tz >= -0.8) return null;
+    const f = (h * 0.85) / -tz;
+    return { x: w / 2 + rx * f, y: h / 2 - ry * f, s: f, z: -tz };
+  }
+
+  const pts = [];
+  world.interactables.forEach((it) => {
+    if (it.visibleFn && !it.visibleFn()) return;
+    const p = proj(it.x, (it.y || 1) + Math.sin(elapsed * 2) * 0.15, it.z);
+    if (p) pts.push({ z: p.z, p, col: it.id.includes('portal') ? '#f59e0b' : '#06e6ff', r: Math.max(8, p.s * 0.55) });
+  });
+  const pp = proj(Player.x, Player.y + 1.1, Player.z);
+  if (pp) pts.push({ z: pp.z, p: pp, col: '#38bdf8', r: Math.max(10, pp.s * 0.65) });
+  pts.sort((a, b) => b.z - a.z).forEach((d) => {
+    ctx.fillStyle = d.col; ctx.beginPath(); ctx.arc(d.p.x, d.p.y, d.r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+  });
+}
+
+let prevTime = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (now - prevTime) / 1000);
+  prevTime = now;
+  const elapsed = now / 1000;
+
+  updatePlayer(dt);
+
+  // Smoothly follow Hero with Floating MAX Companion
+  const tx = Player.x + Math.cos(Player.rotY) * 1.55;
+  const tz = Player.z - Math.sin(Player.rotY) * 1.55;
+  MaxComp.x += (tx - MaxComp.x) * Math.min(1, dt * 4.8);
+  MaxComp.z += (tz - MaxComp.z) * Math.min(1, dt * 4.8);
+  MaxComp.y = Player.y + 1.55 + Math.sin(elapsed * 3.0) * 0.16;
+
+  if (useWebGL && renderer && scene && camera) {
+    // Articulated Hero Animations
+    if (heroRig) {
+      const u = heroRig.userData;
+      let extraY = 0;
+      if (Player.celebrateT > 0) {
+        Player.celebrateT -= dt;
+        extraY = Math.abs(Math.sin(Player.celebrateT * 8)) * 0.7;
+        heroRig.rotation.y += dt * 8;
+      } else {
+        heroRig.rotation.y = Player.rotY;
+      }
+      if (Player.walkPhase > 0) {
+        const s = Math.sin(Player.walkPhase) * 0.65;
+        u.hipL.rotation.x = s; u.hipR.rotation.x = -s;
+        u.armL.rotation.x = -s * 0.75; u.armR.rotation.x = s * 0.75;
+        extraY += Math.abs(Math.sin(Player.walkPhase)) * 0.08;
+      } else {
+        u.hipL.rotation.x = 0; u.hipR.rotation.x = 0;
+        u.armL.rotation.x = 0; u.armR.rotation.x = 0;
+        u.torso.position.y = 1.28 + Math.sin(elapsed * 2.4) * 0.025;
+      }
+      heroRig.position.set(Player.x, Player.y + extraY, Player.z);
+    }
+    if (maxMesh) {
+      maxMesh.position.set(MaxComp.x, MaxComp.y, MaxComp.z);
+      maxMesh.rotation.y += dt * 1.6;
+    }
+
+    // World Dynamic Updates
+    if (Vis.hubCore) Vis.hubCore.rotation.y += dt * 0.5;
+    for (const [idStr, obj] of Object.entries(Vis.portalLocks)) {
+      const open = S.unlockedPillar >= Number(idStr);
+      obj.lock.visible = !open;
+      if (!open) obj.lock.rotation.y += dt * 1.5;
+    }
+
+    if (activeWorldId === 'p1') {
+      Vis.p1Drones.forEach((d, i) => {
+        d.visible = S.p1.drones;
+        if (d.visible) {
+          const a = elapsed * 1.6 + i * 2.1;
+          d.position.set(Math.cos(a) * 4.5, 2.5 + Math.sin(elapsed * 3 + i) * 0.25, -4 + Math.sin(a) * 4.5);
+        }
+      });
+      if (Vis.p1Glitch) {
+        Vis.p1Glitch.visible = S.p1.glitch && !S.p1.glitchFixed;
+        Vis.p1Glitch.rotation.y += dt * 2.4;
+        Vis.p1Glitch.position.y = 1.6 + Math.abs(Math.sin(elapsed * 4)) * 0.45;
+      }
+      for (const [cid, m] of Object.entries(Vis.p1Crystals)) {
+        m.visible = !S.p1.crystals.includes(cid);
+        m.rotation.y += dt * 1.8;
+        m.position.y = 1.6 + Math.sin(elapsed * 2.4) * 0.18;
+      }
+    } else if (activeWorldId === 'p2') {
+      if (Vis.p2Cluster) {
+        Vis.p2Cluster.children.forEach((o, i) => {
+          const r = i === 0 ? 0.2 : 1.15, a = elapsed * (0.9 + S.p2.dialLevel * 0.25) + i * 1.25;
+          o.position.set(Math.cos(a) * r, Math.sin(elapsed * 2 + i) * 0.18, Math.sin(a) * r);
+          o.visible = i <= S.p2.dialLevel;
+        });
+      }
+      Vis.p2Bridges.forEach((b, i) => {
+        if (S.p2.bridges[i]) { b.material.opacity = 1; b.material.color.setHex(0x10b981); b.material.emissive.setHex(0x059669); }
+      });
+      Vis.p2DetourRamps.forEach((r) => (r.visible = S.p2.detourFixed));
+    } else if (activeWorldId === 'p3') {
+      const glow = Date.now() < S.toolkit.gardenGlowUntil;
+      Vis.p3Tiles.forEach((t) => {
+        const k = t.userData.kind;
+        if (k === 'future') {
+          t.userData.solid = true; t.visible = true;
+          t.material.emissiveIntensity = glow ? 1.0 : 0.25;
+        } else if (k === 'evolving') {
+          const w = Math.sin(elapsed * (S.p3.solidRatio < 0.6 ? 1.7 : 0.9) + t.userData.phase);
+          t.userData.solid = w > -0.55; t.visible = t.userData.solid;
+        } else {
+          const w = Math.sin(elapsed * (S.p3.solidRatio < 0.6 ? 2.4 : 1.5) + t.userData.phase);
+          t.userData.solid = w > 0.18; t.visible = t.userData.solid;
+        }
+      });
+      for (const [sid, m] of Object.entries(Vis.p3Sparks)) {
+        m.visible = !S.p3.sparks.includes(sid);
+        m.rotation.y += dt * 2.2;
+      }
+    } else if (activeWorldId === 'p4') {
+      for (const [nid, m] of Object.entries(Vis.p4Nodes)) {
+        m.visible = S.p4.boardDone;
+        if (S.p4.nodesFixed.includes(nid)) { m.material.color.setHex(0x10b981); m.material.emissive.setHex(0x059669); }
+      }
+    } else if (activeWorldId === 'p5') {
+      if (Vis.p5Earth) Vis.p5Earth.rotation.y += dt * 0.4;
+      for (const [sid, b] of Object.entries(Vis.p5Beams)) b.visible = S.p5.stations.includes(sid);
+    }
+
+    // Camera modes
+    if (S.phase === 'title') {
+      const a = elapsed * 0.16;
+      camera.position.set(Math.cos(a) * 30, 15, Math.sin(a) * 30);
+      camera.lookAt(0, 2.5, 0);
+    } else if (S.phase === 'intro') {
+      const sc = INTRO_SCENES[introIdx].cam;
+      camera.position.lerp(new THREE.Vector3(sc.x, sc.y, sc.z), 0.055);
+      camera.lookAt(sc.lx, sc.ly, sc.lz);
+    } else if (S.phase === 'role') {
+      camera.position.lerp(new THREE.Vector3(-3.6, 2.7, 13.5), 0.08);
+      camera.lookAt(-1.1, 1.35, 7.5);
+    } else if (S.phase === 'descent') {
+      descentT = Math.min(1, descentT + dt * 0.55);
+      const ease = 1 - Math.pow(1 - descentT, 3);
+      camera.position.set(
+        THREE_LERP(0, Player.x, ease),
+        THREE_LERP(46, Player.y + 6.5, ease),
+        THREE_LERP(58, Player.z + camDist, ease)
+      );
+      camera.lookAt(Player.x, Player.y + 1.4, Player.z);
+      if (descentT >= 1) finishDescent();
+    } else {
+      const sx = shakeT > 0 ? (Math.random() - 0.5) * 0.55 : 0;
+      const sy = shakeT > 0 ? (Math.random() - 0.5) * 0.55 : 0;
+      if (shakeT > 0) shakeT -= dt;
+      const cx = Player.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist + sx;
+      const cy = Player.y + Math.sin(camPitch) * camDist + 1.6 + sy;
+      const cz = Player.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist;
+      camera.position.lerp(new THREE.Vector3(cx, cy, cz), 0.16);
+      camera.lookAt(Player.x, Player.y + 1.4, Player.z);
+    }
+    renderer.render(scene, camera);
+  } else {
+    renderSoftwareWorld(elapsed);
+  }
+  if (S.phase === 'play') drawRadar();
+}
+
+/* ============================================================================
+   8. HUD, OFFLINE SVG MEDIA, 5 PORTAL GAMEPLAYS, TOOLKIT, HALL & CERTIFICATE
+   ============================================================================ */
+function THREE_LERP(a, b, t) {
+  return a + (b - a) * Math.max(0, Math.min(1, t));
+}
+
+function updateHud() {
+  document.getElementById('hudName').textContent = S.playerName;
+  document.getElementById('hudRole').textContent = S.roleDisplay;
+  document.getElementById('hudRank').textContent = getRank();
+  document.getElementById('hudXp').textContent = `${S.xp} XP · 🪙 ${S.coins}`;
+  document.getElementById('hudXpFill').style.width = `${Math.min(100, Math.max(4, (S.xp / 1000) * 100))}%`;
+  document.getElementById('mRoi').textContent = S.meters.roi;
+  document.getElementById('mAdp').textContent = S.meters.adp;
+  document.getElementById('mTrs').textContent = S.meters.trs;
+  document.getElementById('mVel').textContent = S.meters.vel;
+
+  const wObj = Worlds[activeWorldId];
+  document.getElementById('hudZonePill').textContent = wObj ? wObj.title.toUpperCase() : 'TCS GRAND CONCOURSE';
+  document.getElementById('btnQuickHub').classList.toggle('hidden', activeWorldId === 'hub');
+
+  // 5 Clickable Pillar Seal Badges
+  document.getElementById('hudSeals').innerHTML = [1, 2, 3, 4, 5].map((pid) => {
+    const done = S.completedPillars[pid], open = S.unlockedPillar >= pid;
+    return `<button class="seal-btn ${done ? 'done' : open ? 'open' : ''}" title="Pillar ${pid}" onclick="jumpToPillarPortal(${pid})">${done ? '✓' : open ? pid : '🔒'}</button>`;
+  }).join('');
+
+  // Dynamic 2-3 Item Checklist + Single-line MAX Tip
+  let list = [], tip = 'Explore the Hub or step through your next unlocked Portal!';
+  if (activeWorldId === 'hub') {
+    const nextP = [1, 2, 3, 4, 5].find((k) => !S.completedPillars[k]);
+    list = [
+      { t: 'Speak with Rahul or Anita in Concourse', done: S.xp > 0 },
+      { t: nextP ? `Enter Portal ${nextP} on the Horizon` : 'All 5 Portals Mastered!', done: !nextP },
+      { t: 'Inspect 3×5 Codex Spire', done: S.completedPillars[1] }
+    ];
+    tip = nextP ? `Step through glowing Portal ${nextP} to begin Pillar ${nextP}!` : 'All 5 Pillars mastered! Open Hall 🏆 to download your Certificate!';
+  } else if (activeWorldId === 'p1') {
+    list = [
+      { t: 'MAX Story & Role Dilemma', done: S.p1.dilemmaDone },
+      { t: `Collect 4 Crystals (${S.p1.crystals.length}/4)`, done: S.p1.crystals.length === 4 },
+      { t: 'Activate Innovation Core', done: S.p1.coreDone }
+    ];
+    tip = !S.p1.dilemmaDone ? 'Walk forward to the MAX Story Terminal!' : S.p1.glitch && !S.p1.glitchFixed ? 'Walk up to the red Shadow-AI Glitch to remediate it!' : S.p1.crystals.length < 4 ? 'Gather all 4 glowing Crystals around the Foundry!' : 'Head North to the 4 tall pillars & activate the Core!';
+  } else if (activeWorldId === 'p2') {
+    list = [
+      { t: 'Rahul’s 5-Level Autonomy Dial', done: S.p2.dialViewed },
+      { t: `Cross 3 Chasms (${S.p2.bridges.filter(Boolean).length}/3)`, done: S.p2.bridges.every(Boolean) },
+      { t: 'Activate Service Summit Beacon', done: S.p2.summitDone }
+    ];
+    tip = S.p2.detourActive && !S.p2.detourFixed ? 'Flip the glowing Guardrail Switch on the side Detour Walkway!' : 'Inspect Rahul’s Autonomy Dial, then build sustainable N+1 bridges East!';
+  } else if (activeWorldId === 'p3') {
+    list = [
+      { t: 'Read 4-Panel Role Comic', done: S.p3.comicDone },
+      { t: `Gather 3 Skill Sparks (${S.p3.sparks.length}/3)`, done: S.p3.sparks.length === 3 },
+      { t: 'Balance Trust Network (≥75%)', done: S.p3.trustDone }
+    ];
+    tip = 'Step on solid emerald Future Skill tiles across the pond to collect 3 Skill Sparks!';
+  } else if (activeWorldId === 'p4') {
+    list = [
+      { t: `Inspect 3 Detective Desks (${S.p4.desks.length}/3)`, done: S.p4.desks.length === 3 },
+      { t: `Clue Board & Crisis Pillars (${S.p4.nodesFixed.length}/3)`, done: S.p4.boardDone && S.p4.nodesFixed.length === 3 },
+      { t: 'Launch Value Engine Budget', done: S.p4.resourceDone }
+    ];
+    tip = S.p4.desks.length < 3 ? 'Visit all 3 glowing Detective Desks around the tower!' : 'Open the Central Desk to link clues and stabilize Crisis Pillars!';
+  } else if (activeWorldId === 'p5') {
+    list = [
+      { t: `Link 5 Partner Stations (${S.p5.stations.length}/5)`, done: S.p5.stations.length === 5 },
+      { t: 'Orchestrate Alliance Strategy Board', done: S.p5.globeDone }
+    ];
+    tip = S.p5.stations.length < 5 ? 'Walk the circle to fire laser beams from all 5 Partner Stations!' : 'Interact with the Holographic Earth to orchestrate the 5-layer stack!';
+  }
+
+  document.getElementById('hudChecklist').innerHTML = list.map((it) =>
+    `<div class="quest-item ${it.done ? 'done' : ''}">${it.done ? '✅' : '○'} ${it.t}</div>`
+  ).join('');
+  document.getElementById('hudMaxTip').innerHTML = `🤖 <strong>MAX:</strong> ${tip}`;
+}
+
+function jumpToPillarPortal(pid) {
+  if (S.unlockedPillar < pid) {
+    SFX.error();
+    toast(`🔒 Master Pillar ${pid - 1} to unlock Portal ${pid}!`, '#f59e0b');
+    return;
+  }
+  enterWorld(`p${pid}`);
+}
+
+// Focused Dialogue System
+let dlgQueue = [], dlgIdx = 0;
+function openDialogue(pages) {
+  dlgQueue = pages; dlgIdx = 0;
+  document.getElementById('dialogueOverlay').classList.remove('hidden');
+  renderDialogue();
+}
+
+function renderDialogue() {
+  const p = dlgQueue[dlgIdx];
+  document.getElementById('dlgSpeaker').textContent = p.speaker;
+  document.getElementById('dlgPage').textContent = `${dlgIdx + 1} / ${dlgQueue.length}`;
+  const mediaEl = document.getElementById('dlgMedia');
+  if (p.svg) { mediaEl.innerHTML = p.svg; mediaEl.classList.remove('hidden'); }
+  else { mediaEl.innerHTML = ''; mediaEl.classList.add('hidden'); }
+
+  document.getElementById('dlgText').textContent = p.text;
+  const chEl = document.getElementById('dlgChoices');
+  const navEl = document.getElementById('dlgNav');
+  if (p.choices && p.choices.length) {
+    chEl.classList.remove('hidden'); navEl.classList.add('hidden');
+    chEl.innerHTML = p.choices.map((c, idx) =>
+      `<button class="btn dlg-choice-btn" onclick="pickDialogueChoice(${idx})">${c.label}</button>`
+    ).join('');
+  } else {
+    chEl.classList.add('hidden'); navEl.classList.remove('hidden');
+    document.getElementById('btnDlgNext').textContent = dlgIdx === dlgQueue.length - 1 ? 'Done ✓' : 'Continue →';
+  }
+}
+
+function pickDialogueChoice(i) {
+  SFX.chime();
+  const c = dlgQueue[dlgIdx].choices[i];
+  closeDialogue();
+  if (c.onPick) c.onPick();
+}
+function advanceDialogue() {
+  SFX.click();
+  if (dlgIdx < dlgQueue.length - 1) { dlgIdx++; renderDialogue(); }
+  else closeDialogue();
+}
+function closeDialogue() { document.getElementById('dialogueOverlay').classList.add('hidden'); }
+
+function openModal(title, html) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerHTML = html;
+  document.getElementById('panelModal').classList.remove('hidden');
+}
+function closeModal() { document.getElementById('panelModal').classList.add('hidden'); }
+
+function completePillar(pid, score) {
+  const rew = PILLAR_REWARDS[pid];
+  const first = !S.completedPillars[pid];
+  S.completedPillars[pid] = true;
+  S.pillarScores[pid] = Math.max(S.pillarScores[pid], score);
+  if (first) {
+    S.coins += rew.coins;
+    S.xp += rew.xp;
+    S.unlockedPillar = Math.max(S.unlockedPillar, Math.min(5, pid + 1));
+  }
+  if (pid === 1 && !S.achievements.includes('innovation_hunter')) S.achievements.push('innovation_hunter');
+  if (score >= 85 && !S.achievements.includes('fast_learner')) S.achievements.push('fast_learner');
+  if ([1, 2, 3, 4, 5].every((k) => S.completedPillars[k]) && !S.achievements.includes('master_architect')) {
+    S.achievements.push('master_architect');
+  }
+  Player.celebrateT = 1.1;
+  SFX.fanfare();
+  saveGame();
+  updateHud();
+
+  openModal(`🏆 Pillar ${pid} Mastered — ${rew.badge}!`, `
+    <div style="text-align:center; padding:8px 0;">
+      <div style="font-size:44px;">🏆</div>
+      <h3 style="margin:6px 0 4px; color:#fde68a;">Badge Unlocked: ${rew.badge}</h3>
+      <p style="color:#cbd5e1; font-size:14px;">Artifact: <strong>${rew.artifact}</strong> · +${rew.coins} Coins · +${rew.xp} XP</p>
+      <div class="card-dark" style="margin:12px 0; font-size:13.5px; color:#a7f3d0;">
+        ${pid < 5 ? `Portal ${pid + 1} is now unlocked in the Hub!` : 'All 5 Pillars mastered! Open Hall of Achievements to download your Certificate PNG!'}
+      </div>
+      <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+        ${pid < 5 ? `<button class="btn btn-primary" onclick="closeModal(); enterWorld('p${pid + 1}')">Warp to Portal ${pid + 1} →</button>` : ''}
+        <button class="btn" onclick="closeModal(); enterWorld('hub')">Return to Hub</button>
+        ${pid === 5 ? `<button class="btn btn-gold" onclick="openHall()">Hall &amp; Certificate 🏆</button>` : ''}
+      </div>
+    </div>
+  `);
+}
+
+// ---------- HUB NPCS ----------
+function talkHubRahul() {
+  openDialogue([
+    { speaker: 'Rahul · TCS Client Partner', text: `Welcome, ${S.playerName}! As a ${S.roleDisplay}, you help bridge client context with TCS’s Five Pillars.` },
+    { speaker: 'Rahul · TCS Client Partner', text: 'Each glowing Portal transforms a core capability—starting North at the AI Foundry Lab.' }
+  ]);
+}
+
+function talkHubAnita() {
+  openDialogue([
+    { speaker: 'Anita · Customer CIO', text: 'We ran dozens of isolated AI pilots, yet scaling them across enterprise value chains felt overwhelming.' },
+    { speaker: 'Anita · Customer CIO', text: 'Show me how TCS transforms internally first—and then scales real ROI for clients!' }
+  ]);
+}
+
+// ---------- PORTAL 1: CYAN TECH FOUNDRY ----------
+function svgP1Storyboard() {
+  return `<svg viewBox="0 0 600 105" style="width:100%; border-radius:12px; background:#0b1a30; border:1px solid #06e6ff44;">
+    <rect x="18" y="18" width="165" height="68" rx="10" fill="#1e3a5f" stroke="#06e6ff"/>
+    <text x="100" y="45" fill="#7dd3fc" font-size="12" font-weight="bold" text-anchor="middle">1. CUSTOMER ZERO</text>
+    <text x="100" y="66" fill="#e2e8f0" font-size="11" text-anchor="middle">Prove AI inside TCS first</text>
+    <path d="M188 52 L212 52" stroke="#f59e0b" stroke-width="3"/>
+    <rect x="218" y="18" width="165" height="68" rx="10" fill="#1e3a5f" stroke="#10b981"/>
+    <text x="300" y="45" fill="#6ee7b7" font-size="12" font-weight="bold" text-anchor="middle">2. AI FOUNDRY + MAX</text>
+    <text x="300" y="66" fill="#e2e8f0" font-size="11" text-anchor="middle">Cloud-native tools &amp; mentors</text>
+    <path d="M388 52 L412 52" stroke="#f59e0b" stroke-width="3"/>
+    <rect x="418" y="18" width="165" height="68" rx="10" fill="#1e3a5f" stroke="#f59e0b"/>
+    <text x="500" y="45" fill="#fde68a" font-size="12" font-weight="bold" text-anchor="middle">3. AI FLUENCY</text>
+    <text x="500" y="66" fill="#e2e8f0" font-size="11" text-anchor="middle">Every TCSer a practitioner</text>
+  </svg>`;
+}
+
+function openP1Story() {
+  const dil = P1_DILEMMAS[S.roleKey] || P1_DILEMMAS.assoc;
+  openDialogue([
+    {
+      speaker: 'MAX · AI Foundry Guide',
+      svg: svgP1Storyboard(),
+      text: `Customer Zero means TCS applies AI internally across IT, HR, Finance, Sales & Delivery before taking proof points to clients.`
+    },
+    {
+      speaker: `MAX · ${S.roleDisplay} Dilemma`,
+      text: dil.prompt(S.roleDisplay),
+      choices: [
+        {
+          label: dil.a,
+          onPick: () => {
+            S.p1.dilemmaDone = true; S.p1.drones = true;
+            addMeters({ adp: 10, vel: 8 }, 'Catalyst');
+            toast('AI Foundry Helper Drones deployed overhead! (+10 ADP, +8 VEL)', '#06e6ff');
+            saveGame(); updateHud();
+          }
+        },
+        {
+          label: dil.b,
+          onPick: () => {
+            S.p1.dilemmaDone = true; S.p1.glitch = true;
+            addMeters({ trs: 4, adp: -5 }, 'Pragmatist');
+            toast('Red Shadow-AI Glitch spawned! Walk to center & remediate with AI Foundry.', '#f43f5e');
+            saveGame(); updateHud();
+          }
+        }
+      ]
+    }
+  ]);
+}
+
+function fixP1Glitch() {
+  S.p1.glitchFixed = true;
+  SFX.pickup();
+  addMeters({ trs: 10, adp: 8 }, 'Strategist');
+  toast('Shadow-AI Glitch migrated safely into TCS AI Foundry! (+Trust, +Adoption)', '#10b981');
+  saveGame(); updateHud();
+}
+
+function collectP1Crystal(id, name) {
+  if (!S.p1.crystals.includes(id)) S.p1.crystals.push(id);
+  SFX.pickup();
+  const insights = {
+    cz: `Customer Zero (${S.roleDisplay}): Internal transformation becomes our strongest proof point for clients.`,
+    foundry: `TCS AI Foundry: Secure, cloud-native, on-demand AI infrastructure, tools & mentors for every role.`,
+    fluency: `AI Fluency: Moving every associate from AI-aware to AI practitioner—marching toward a ticketless enterprise.`,
+    fridays: `AI Fridays, Hackathons & Ultimatix tcs^AI: Competitive hands-on innovation keeps fluency growing.`
+  };
+  saveGame(); updateHud();
+  openDialogue([{ speaker: `💎 ${name}`, text: insights[id] }]);
+}
+
+let p1Round = 0, p1Seq = [], p1User = [], p1Busy = false;
+function openP1Core() {
+  if (!S.p1.dilemmaDone || S.p1.crystals.length < 4) {
+    toast(`Complete MAX Story & collect all 4 Crystals first (${S.p1.crystals.length}/4).`, '#f59e0b');
+    return;
+  }
+  if (S.p1.coreDone) { toast('Innovation Core already active!', '#10b981'); return; }
+  p1Round = 0; startP1SeqRound();
+}
+
+function startP1SeqRound() {
+  p1Seq = Array.from({ length: 3 + p1Round }, () => Math.floor(Math.random() * 4));
+  p1User = [];
+  renderP1SeqModal();
+  playP1Seq();
+}
+
+function renderP1SeqModal() {
+  const pads = [['Learn (Cyan)', '#06e6ff'], ['Adopt (Emerald)', '#10b981'], ['Fluency (Gold)', '#f59e0b'], ['Scale (Rose)', '#f43f5e']];
+  openModal(`Innovation Core — Round ${p1Round + 1} of 3`, `
+    <p style="font-size:13px; color:#cbd5e1; margin-top:0;">Watch the 4 tall energy pillars pulse, then repeat the sequence.</p>
+    <div id="p1SeqStat" class="card-dark" style="margin-bottom:10px; font-weight:700; color:#7dd3fc;">Observing pulses...</div>
+    <div class="grid-2">
+      ${pads.map(([nm, col], i) => `<button id="p1Pad_${i}" class="btn" style="height:68px; border-color:${col};" onclick="hitP1Pad(${i})">${nm}</button>`).join('')}
+    </div>
+    <div style="margin-top:10px; display:flex; justify-content:space-between;">
+      <button class="btn btn-sm" onclick="playP1Seq()">Replay</button>
+      <span style="font-size:12px; color:#94a3b8;">Step ${p1User.length} / ${p1Seq.length}</span>
+    </div>
+  `);
+}
+
+function pulseP1Pad(i) {
+  SFX.seq(i);
+  const cols = ['#06e6ff', '#10b981', '#f59e0b', '#f43f5e'];
+  const el = document.getElementById(`p1Pad_${i}`);
+  if (el) { el.style.background = cols[i]; el.style.color = '#0f172a'; }
+  if (Vis.p1Pillars[i]) Vis.p1Pillars[i].material.emissiveIntensity = 1.8;
+  setTimeout(() => {
+    if (el) { el.style.background = ''; el.style.color = ''; }
+    if (Vis.p1Pillars[i]) Vis.p1Pillars[i].material.emissiveIntensity = 0.35;
+  }, 320);
+}
+
+function playP1Seq() {
+  p1Busy = true;
+  p1Seq.forEach((p, idx) => setTimeout(() => pulseP1Pad(p), idx * 540 + 220));
+  setTimeout(() => {
+    p1Busy = false;
+    const s = document.getElementById('p1SeqStat');
+    if (s) s.textContent = `Your turn! Enter all ${p1Seq.length} pulses.`;
+  }, p1Seq.length * 540 + 260);
+}
+
+function hitP1Pad(i) {
+  if (p1Busy) return;
+  pulseP1Pad(i);
+  if (i !== p1Seq[p1User.length]) {
+    SFX.error(); p1User = [];
+    const s = document.getElementById('p1SeqStat');
+    if (s) s.textContent = 'Gentle reset—watch the pattern again!';
+    setTimeout(playP1Seq, 650);
+    return;
+  }
+  p1User.push(i);
+  if (p1User.length === p1Seq.length) {
+    if (p1Round < 2) { p1Round++; setTimeout(startP1SeqRound, 600); }
+    else { S.p1.coreDone = true; closeModal(); completePillar(1, 95); }
+  }
+}
+
+// ---------- PORTAL 2: SERVICE MOUNTAIN ----------
+const L5_META = [
+  ['L1 Tool (90% Human | 10% AI)', 'Humans execute tasks using general-purpose AI tools.'],
+  ['L2 Assistant (70% Human | 30% AI)', 'Integrated specialized AI assistants embedded inside enterprise workflows.'],
+  ['L3 Supervised Agent (50% Human | 50% AI)', 'AI agents execute tasks under human supervision & guardrails.'],
+  ['L4 Autonomous AI Workforce (25% Human | 75% AI)', 'Agents run workflows; humans set goals & override—marching to zero tickets.'],
+  ['L5 Agentic Enterprise (10% Human | 90% AI)', 'Self-learning AI operates full value chains while humans govern strategy.']
+];
+
+function svgP2Autonomy(lvl) {
+  const aiPct = [10, 30, 50, 75, 90][lvl - 1];
+  const huPct = 100 - aiPct;
+  return `<svg viewBox="0 0 540 76" style="width:100%; border-radius:10px; background:#0f172a; margin-bottom:10px;">
+    <rect x="20" y="22" width="${huPct * 5}" height="24" rx="6" fill="#f59e0b"/>
+    <rect x="${20 + huPct * 5}" y="22" width="${aiPct * 5}" height="24" rx="6" fill="#06e6ff"/>
+    <text x="24" y="64" fill="#fde68a" font-size="12" font-weight="bold">Human Governance: ${huPct}%</text>
+    <text x="520" y="64" fill="#7dd3fc" font-size="12" font-weight="bold" text-anchor="end">AI Execution: ${aiPct}%</text>
+  </svg>`;
+}
+
+function openP2Dial() {
+  S.p2.dialViewed = true; saveGame(); updateHud();
+  const lvl = S.p2.dialLevel, info = L5_META[lvl - 1];
+  openModal('Rahul’s 5-Level Human + AI Autonomy Dial', `
+    <p style="font-size:13px; color:#cbd5e1; margin-top:0;">${P2_ROLE_FRAMING[S.roleKey] || P2_ROLE_FRAMING.assoc}</p>
+    <div id="p2SvgBox">${svgP2Autonomy(lvl)}</div>
+    <div class="card-dark">
+      <strong id="p2T" style="color:#a5b4fc; font-size:15px;">${info[0]}</strong>
+      <p id="p2D" style="margin:6px 0 12px; font-size:13px; color:#e2e8f0;">${info[1]}</p>
+      <input type="range" min="1" max="5" value="${lvl}" style="width:100%;" oninput="setP2Dial(Number(this.value))" />
+    </div>
+    <div style="text-align:right; margin-top:12px;"><button class="btn btn-primary btn-sm" onclick="closeModal()">Climb Mountain →</button></div>
+  `);
+}
+
+function setP2Dial(v) {
+  SFX.click(); S.p2.dialLevel = v;
+  document.getElementById('p2SvgBox').innerHTML = svgP2Autonomy(v);
+  document.getElementById('p2T').textContent = L5_META[v - 1][0];
+  document.getElementById('p2D').textContent = L5_META[v - 1][1];
+}
+
+const P2_BRIDGES = [
+  {
+    t: 'Chasm 1 · Tool → Assistant',
+    opts: [
+      { l: 'End-to-End Integrated Assistant Bridge', stab: 95, spd: 80, guard: 95, ok: true },
+      { l: 'Bolt-On Widget Bridge (Old Workflow Unchanged)', stab: 28, spd: 90, guard: 25, ok: false }
+    ]
+  },
+  {
+    t: 'Chasm 2 · Supervised Agent → Autonomous Workforce',
+    opts: [
+      { l: 'Skip Guardrails Leap (Zero Oversight)', stab: 20, spd: 95, guard: 15, ok: false },
+      { l: 'N+1 Assessment & Guardrails Bridge', stab: 96, spd: 82, guard: 96, ok: true }
+    ]
+  },
+  {
+    t: 'Chasm 3 · Autonomous → Agentic Enterprise',
+    opts: [
+      { l: 'Human-in-the-Loop Governance Bridge', stab: 98, spd: 88, guard: 98, ok: true },
+      { l: 'Zero-Human Cutoff Bridge', stab: 18, spd: 95, guard: 10, ok: false }
+    ]
+  }
+];
+
+function openP2Bridge(idx) {
+  if (S.p2.bridges[idx]) { toast(`Bridge ${idx + 1} already locked in!`, '#10b981'); return; }
+  const b = P2_BRIDGES[idx], scan = S.toolkit.bridgeScanner;
+  openModal(b.t, `
+    ${scan ? `<div class="card-dark" style="margin-bottom:10px; border-color:#f59e0b; color:#fde68a; font-size:12px;">🔍 Bridge Integrity Scanner: Stability badges revealed!</div>` : ''}
+    <div style="display:grid; gap:10px;">
+      ${b.opts.map((o, oi) => `
+        <button class="card-dark" style="text-align:left; cursor:pointer; color:#fff; ${scan ? `border-color:${o.ok ? '#10b981' : '#f43f5e'};` : ''}" onclick="pickP2Bridge(${idx},${oi})">
+          <div style="font-weight:700; font-size:14px;">${o.l}</div>
+          <div style="font-size:11.5px; color:#94a3b8; margin-top:6px;">Stability ${o.stab}% · Speed ${o.spd}% · Guardrails ${o.guard}%</div>
+        </button>
+      `).join('')}
+    </div>
+  `);
+}
+
+function pickP2Bridge(idx, oi) {
+  const o = P2_BRIDGES[idx].opts[oi];
+  closeModal();
+  if (o.ok) {
+    S.p2.bridges[idx] = true; SFX.chime();
+    addMeters({ roi: 8, trs: 8 }, 'Strategist');
+    toast(`Bridge ${idx + 1} deployed! Walk straight across.`, '#10b981');
+  } else {
+    S.p2.collapses++; S.p2.detourActive = true;
+    SFX.rumble(); shakeT = 0.65;
+    addMeters({ trs: -5, vel: -4 }, 'Catalyst');
+    Player.x = 6; Player.y = 0; Player.z = 9; Player.target = null;
+    toast('Bridge collapsed! Landed on Governance Detour Walkway—flip the green switch!', '#f59e0b');
+  }
+  saveGame(); updateHud();
+}
+
+function fixP2Detour() {
+  S.p2.detourFixed = true; S.p2.bridges = [true, true, true];
+  SFX.fanfare(); addMeters({ trs: 12, adp: 8 }, 'Strategist');
+  toast('Guardrails stabilized! Emerald Recovery Ramp raised to Summit!', '#10b981');
+  saveGame(); updateHud();
+}
+
+function finishP2Summit() {
+  if (S.p2.summitDone) { toast('Summit already activated!', '#10b981'); return; }
+  S.p2.summitDone = true;
+  completePillar(2, Math.max(120, 150 - S.p2.collapses * 12));
+}
+
+// ---------- PORTAL 3: TALENT GARDENS ----------
+function svgP3Comic(role) {
+  return `<svg viewBox="0 0 600 130" style="width:100%; border-radius:12px; background:#0f2922; border:1px solid #10b98166; margin-bottom:12px;">
+    <rect x="12" y="14" width="136" height="102" rx="8" fill="#1b4332" stroke="#34d399"/>
+    <text x="80" y="38" fill="#6ee7b7" font-size="11" font-weight="bold" text-anchor="middle">1. LEARN BY DOING</text>
+    <text x="80" y="64" fill="#e2e8f0" font-size="10" text-anchor="middle">${role.slice(0,18)}</text>
+    <text x="80" y="82" fill="#cbd5e1" font-size="10" text-anchor="middle">applies AI on real work</text>
+    <rect x="158" y="14" width="136" height="102" rx="8" fill="#1b4332" stroke="#38bdf8"/>
+    <text x="226" y="38" fill="#7dd3fc" font-size="11" font-weight="bold" text-anchor="middle">2. AI COACH</text>
+    <text x="226" y="64" fill="#e2e8f0" font-size="10" text-anchor="middle">Personalized pathways</text>
+    <text x="226" y="82" fill="#cbd5e1" font-size="10" text-anchor="middle">&amp; Thinking Partner</text>
+    <rect x="304" y="14" width="136" height="102" rx="8" fill="#1b4332" stroke="#c084fc"/>
+    <text x="372" y="38" fill="#e9d5ff" font-size="11" font-weight="bold" text-anchor="middle">3. RAPID BUILD</text>
+    <text x="372" y="64" fill="#e2e8f0" font-size="10" text-anchor="middle">Reskilling + AI-native</text>
+    <text x="372" y="82" fill="#cbd5e1" font-size="10" text-anchor="middle">Rapid Build roles</text>
+    <rect x="450" y="14" width="136" height="102" rx="8" fill="#1b4332" stroke="#fbbf24"/>
+    <text x="518" y="38" fill="#fde68a" font-size="11" font-weight="bold" text-anchor="middle">4. LEADERSHIP TRIAD</text>
+    <text x="518" y="64" fill="#e2e8f0" font-size="10" text-anchor="middle">Intent · Energy</text>
+    <text x="518" y="82" fill="#cbd5e1" font-size="10" text-anchor="middle">&amp; Expression</text>
+  </svg>`;
+}
+
+function openP3Comic() {
+  openModal(`Talent Gardens · 4-Panel Comic (${S.roleDisplay})`, `
+    ${svgP3Comic(S.roleDisplay)}
+    <p style="font-size:13px; color:#cbd5e1; margin-top:0;">Choose how your ${S.roleDisplay} team prepares before stepping across the Garden Pond:</p>
+    <div style="display:grid; gap:9px;">
+      <button class="btn dlg-choice-btn" onclick="pickP3Comic(true)">Hands-on AI Learning Coach + Daily Practice (Stabilizes Emerald Future-Skill Tiles)</button>
+      <button class="btn dlg-choice-btn" onclick="pickP3Comic(false)">Mandatory Slide Decks Only (More tiles blink as Evolving/Outdated)</button>
+    </div>
+  `);
+}
+
+function pickP3Comic(solid) {
+  S.p3.comicDone = true; S.p3.solidRatio = solid ? 0.75 : 0.45;
+  addMeters(solid ? { adp: 10, trs: 8 } : { vel: 4, adp: -5 }, solid ? 'Catalyst' : 'Pragmatist');
+  SFX.chime(); closeModal(); saveGame(); updateHud();
+  toast(solid ? 'Emerald Future-Skill path stabilized!' : 'Tiles blinking faster—hop across carefully!', '#10b981');
+}
+
+function collectP3Spark(id, name) {
+  if (!S.p3.sparks.includes(id)) S.p3.sparks.push(id);
+  SFX.pickup(); saveGame(); updateHud();
+  toast(`✨ ${name} collected! (${S.p3.sparks.length}/3)`, '#fde047');
+}
+
+function openP3Trust() {
+  if (S.p3.trustDone) { toast('Trust Network already balanced!', '#10b981'); return; }
+  renderP3Trust();
+}
+
+function renderP3Trust() {
+  const { training, practice, coaching } = S.p3;
+  const total = training + practice + coaching;
+  const conf = Math.min(100, Math.round((practice * 1.15 + coaching * 1.05 + training * 0.75) * (total === 100 ? 1 : 0.65)));
+  const col = conf >= 75 && total === 100 ? 0x10b981 : conf >= 55 ? 0xf59e0b : 0xf43f5e;
+  Vis.p3Beams.forEach((b) => b.material.color.setHex(col));
+
+  openModal('Sanctuary — Trust Network Balance', `
+    <p style="font-size:13px; color:#cbd5e1; margin-top:0;">Tune Training, Hands-on Practice, and AI Coaching to 100% total until Confidence hits ≥75%.</p>
+    <div class="card-dark" style="display:grid; gap:9px;">
+      <label style="font-size:12.5px;">Training: <strong>${training}%</strong> <input type="range" min="10" max="60" step="5" value="${training}" style="width:100%;" oninput="S.p3.training=Number(this.value); renderP3Trust()"/></label>
+      <label style="font-size:12.5px;">Hands-on Practice: <strong>${practice}%</strong> <input type="range" min="10" max="65" step="5" value="${practice}" style="width:100%;" oninput="S.p3.practice=Number(this.value); renderP3Trust()"/></label>
+      <label style="font-size:12.5px;">AI Coaching: <strong>${coaching}%</strong> <input type="range" min="10" max="60" step="5" value="${coaching}" style="width:100%;" oninput="S.p3.coaching=Number(this.value); renderP3Trust()"/></label>
+      <div style="font-weight:700;">Total: ${total}% · <span style="color:${conf >= 75 && total === 100 ? '#10b981' : '#f59e0b'};">Confidence: ${conf}%</span></div>
+    </div>
+    <div style="text-align:right; margin-top:12px;">
+      <button class="btn btn-emerald" ${conf >= 75 && total === 100 ? '' : 'disabled'} onclick="S.p3.trustDone=true; closeModal(); completePillar(3, ${Math.max(175, conf * 2)})">Ignite Talent Beacon →</button>
+    </div>
+  `);
+}
+
+// ---------- PORTAL 4: SUNSET CITY CONTROL TOWER ----------
+function openP4Desk(id, title) {
+  if (!S.p4.desks.includes(id)) S.p4.desks.push(id);
+  SFX.pickup(); saveGame(); updateHud();
+  const lens = P4_DETECTIVE_LENS[S.roleKey] || P4_DETECTIVE_LENS.assoc;
+  const svg = `<svg viewBox="0 0 540 70" style="width:100%; border-radius:10px; background:#1e1b4b; border:1px solid #f59e0b66;">
+    <text x="20" y="28" fill="#fde68a" font-size="12" font-weight="bold">TELEMETRY BRIEF · ${S.roleDisplay.toUpperCase()}</text>
+    <rect x="20" y="40" width="500" height="12" rx="6" fill="#312e81"/>
+    <rect x="20" y="40" width="${id==='dossier'?140:id==='logs'?280:430}" height="12" rx="6" fill="#f59e0b"/>
+  </svg>`;
+  openDialogue([{ speaker: `Detective Desk · ${title}`, svg, text: lens[id] }]);
+}
+
+let p4L = { a: false, b: false, c: false }, p4B = { p: 30, t: 30, s: 20, g: 20 };
+function openP4Console() {
+  if (S.p4.desks.length < 3) { toast(`Inspect all 3 Detective Desks first (${S.p4.desks.length}/3).`, '#f59e0b'); return; }
+  if (!S.p4.boardDone) renderP4Board();
+  else if (S.p4.nodesFixed.length < 3) toast(`Stabilize all 3 Crisis Pillars (${S.p4.nodesFixed.length}/3)!`, '#f59e0b');
+  else if (!S.p4.resourceDone) renderP4Budget();
+  else toast('Value Engine already active!', '#10b981');
+}
+
+function renderP4Board() {
+  const ok = p4L.a && p4L.b && p4L.c;
+  openModal('Control Desk — 1-Click Clue-Link Board', `
+    <p style="font-size:13px; color:#cbd5e1; margin-top:0;">Link each Root Cause to its Pilot Failure to deploy the 3 Crisis Pillars:</p>
+    <div style="display:grid; gap:9px;">
+      <button class="card-dark" style="text-align:left; cursor:pointer; color:#fff; border-color:${p4L.a ? '#10b981' : '#f59e0b'};" onclick="p4L.a=true; SFX.pickup(); renderP4Board()">${p4L.a ? '✅' : '🔗'} No ROI Owner → Pilot Purgatory &amp; Zero Adoption</button>
+      <button class="card-dark" style="text-align:left; cursor:pointer; color:#fff; border-color:${p4L.b ? '#10b981' : '#f59e0b'};" onclick="p4L.b=true; SFX.pickup(); renderP4Board()">${p4L.b ? '✅' : '🔗'} Slow Specs → Needs AI Immersion Day + Rapid Build Squads</button>
+      <button class="card-dark" style="text-align:left; cursor:pointer; color:#fff; border-color:${p4L.c ? '#10b981' : '#f59e0b'};" onclick="p4L.c=true; SFX.pickup(); renderP4Board()">${p4L.c ? '✅' : '🔗'} Missing Get AI Ready → Needs Enterprise AI Office &amp; Governance</button>
+    </div>
+    <div style="text-align:right; margin-top:12px;">
+      <button class="btn btn-emerald" ${ok ? '' : 'disabled'} onclick="S.p4.boardDone=true; closeModal(); saveGame(); updateHud(); toast('3 Crisis Pillars spawned! Walk up to stabilize Innovate, Build & Scale!', '#f59e0b')">Spawn Crisis Pillars →</button>
+    </div>
+  `);
+}
+
+function fixP4Node(id, name) {
+  if (!S.p4.nodesFixed.includes(id)) S.p4.nodesFixed.push(id);
+  SFX.chime(); addMeters({ roi: 6, adp: 6 }, 'Orchestrator');
+  saveGame(); updateHud();
+  toast(`✅ ${name} stabilized! (${S.p4.nodesFixed.length}/3)`, '#10b981');
+}
+
+function renderP4Budget() {
+  const { p, t, s, g } = p4B, tot = p + t + s + g;
+  const ok = tot === 100 && p >= 20 && t >= 20 && s >= 15 && g >= 20;
+  openModal('Value Engine — 4 Budget Dials', `
+    <div class="card-dark" style="display:grid; gap:8px;">
+      <label style="font-size:12.5px;">People (Rapid Build Squads ≥20%): <strong>${p}%</strong> <input type="range" min="10" max="45" step="5" value="${p}" style="width:100%;" oninput="p4B.p=Number(this.value); renderP4Budget()"/></label>
+      <label style="font-size:12.5px;">Tech (Get AI Ready ≥20%): <strong>${t}%</strong> <input type="range" min="10" max="45" step="5" value="${t}" style="width:100%;" oninput="p4B.t=Number(this.value); renderP4Budget()"/></label>
+      <label style="font-size:12.5px;">Speed (AI Immersion Sprints ≥15%): <strong>${s}%</strong> <input type="range" min="10" max="45" step="5" value="${s}" style="width:100%;" oninput="p4B.s=Number(this.value); renderP4Budget()"/></label>
+      <label style="font-size:12.5px;">Governance (Enterprise AI Office ≥20%): <strong>${g}%</strong> <input type="range" min="10" max="45" step="5" value="${g}" style="width:100%;" oninput="p4B.g=Number(this.value); renderP4Budget()"/></label>
+      <div style="font-weight:700; color:${ok ? '#10b981' : '#f59e0b'};">Total: ${tot}% ${ok ? '✓ Ready to Scale!' : '(Balance to 100%)'}</div>
+    </div>
+    <div style="text-align:right; margin-top:12px;"><button class="btn btn-emerald" ${ok ? '' : 'disabled'} onclick="S.p4.resourceDone=true; closeModal(); completePillar(4, 240)">Launch Value Engine →</button></div>
+  `);
+}
+
+// ---------- PORTAL 5: STARLIT GLOBAL ECOSYSTEM NEXUS ----------
+const P5_CARDS = [
+  { id: 'ent', name: 'Enterprise & Domain CoEs', mode: 'Partner', layer: '4. Frameworks & Tools', info: 'Out-of-the-box AI in SAP/Salesforce/ServiceNow + expanded CoEs.', r: -10, c: 15, i: 15, reach: 30 },
+  { id: 'deep', name: 'Deep Tech (Anthropic/OpenAI/NVIDIA/Mistral)', mode: 'Partner', layer: '2. Data & Models', info: 'Frontier models & accelerated compute engineering.', r: 15, c: 20, i: 30, reach: 20 },
+  { id: 'native', name: 'AI-Native Startups', mode: 'Partner', layer: '3. Applications & Agents', info: 'Plug specialized AI-first solutions straight into workflows.', r: 15, c: 10, i: 25, reach: 15 },
+  { id: 'hyper', name: 'TCS HyperVault (with TPG)', mode: 'Build', layer: '1. Infrastructure & Hardware', info: 'Gigawatt-scale AI-ready data centers built jointly with TPG.', r: -5, c: 25, i: 20, reach: 20 },
+  { id: 'ma', name: 'Strategic M&A & Physical AI', mode: 'Acquire', layer: '5. Intelligence in Action', info: 'Selective M&A accelerating Physical & Digital AI.', r: 10, c: 20, i: 25, reach: 25 }
+];
+
+function visitP5Station(id, name) {
+  if (!S.p5.stations.includes(id)) S.p5.stations.push(id);
+  if (!S.p5.selectedCards.includes(id)) S.p5.selectedCards.push(id);
+  SFX.pickup(); saveGame(); updateHud();
+  const c = P5_CARDS.find((x) => x.id === id);
+  toast(`🌐 Laser beam linked to Holographic Earth: ${name}!`, '#a855f7');
+  openDialogue([{ speaker: `${c.mode} · ${c.name}`, text: `${c.info} (${c.layer})` }]);
+}
+
+function openP5Alliance() {
+  if (S.p5.stations.length < 5) { toast(`Visit all 5 Partner Stations first (${S.p5.stations.length}/5).`, '#f59e0b'); return; }
+  if (S.p5.globeDone) { toast('Global Ecosystem already orchestrated!', '#10b981'); return; }
+  renderP5Alliance();
+}
+
+function renderP5Alliance() {
+  let risk = 20, cost = 10, inn = 0, reach = 0;
+  const modes = new Set();
+  P5_CARDS.forEach((c) => {
+    if (S.p5.selectedCards.includes(c.id)) {
+      modes.add(c.mode);
+      risk = Math.max(5, Math.min(100, risk + c.r));
+      cost = Math.min(100, cost + c.c);
+      inn = Math.min(100, inn + c.i);
+      reach = Math.min(100, reach + c.reach);
+    }
+  });
+  const ok = S.p5.selectedCards.length >= 3 && modes.has('Build') && modes.has('Partner') && modes.has('Acquire');
+  const svgStack = `<svg viewBox="0 0 560 72" style="width:100%; border-radius:10px; background:#0f172a; margin-bottom:10px;">
+    ${P5_CARDS.map((c, idx) => {
+      const on = S.p5.selectedCards.includes(c.id);
+      return `<rect x="${12 + idx * 108}" y="14" width="100" height="44" rx="8" fill="${on ? '#312e81' : '#1e293b'}" stroke="${on ? '#a855f7' : '#475569'}"/>
+              <text x="${62 + idx * 108}" y="40" fill="${on ? '#f8fafc' : '#64748b'}" font-size="10" font-weight="bold" text-anchor="middle">${c.layer.split('.')[1].trim().slice(0,14)}</text>`;
+    }).join('')}
+  </svg>`;
+
+  openModal('Alliance Strategy Board — 5-Layer Orchestration', `
+    <p style="font-size:13px; color:#cbd5e1; margin-top:0;">${P5_ROLE_FRAMING[S.roleKey] || P5_ROLE_FRAMING.assoc}</p>
+    ${svgStack}
+    <div style="display:grid; gap:7px;">
+      ${P5_CARDS.map((c) => {
+        const on = S.p5.selectedCards.includes(c.id);
+        return `<button class="card-dark" style="text-align:left; cursor:pointer; color:#fff; border-color:${on ? '#a855f7' : '#334155'};" onclick="toggleP5Card('${c.id}')">
+          <strong>${on ? '✅' : '○'} [${c.mode}] ${c.name}</strong> <span style="float:right; font-size:11px; color:#7dd3fc;">${c.layer}</span>
+        </button>`;
+      }).join('')}
+    </div>
+    <div class="grid-2" style="margin-top:10px;">
+      <div class="card-dark">Innovation: <strong style="color:#c084fc;">${inn}%</strong> · Reach: <strong style="color:#38bdf8;">${reach}%</strong></div>
+      <div class="card-dark">Risk: <strong style="color:#10b981;">${risk}%</strong> · Cost: <strong style="color:#f59e0b;">${cost}%</strong></div>
+    </div>
+    <div style="text-align:right; margin-top:12px;">
+      <button class="btn btn-gold" ${ok ? '' : 'disabled'} onclick="S.p5.globeDone=true; closeModal(); completePillar(5, 295)">Orchestrate Full-Stack AI →</button>
+    </div>
+  `);
+}
+
+function toggleP5Card(id) {
+  SFX.click();
+  const idx = S.p5.selectedCards.indexOf(id);
+  if (idx >= 0) S.p5.selectedCards.splice(idx, 1);
+  else S.p5.selectedCards.push(id);
+  renderP5Alliance();
+}
+
+// ---------- TOOLKIT, 3x5 CODEX, HALL & 1400x920 PNG CERTIFICATE ----------
+function openToolkit() {
+  openModal(`🧰 MAX Tactical Toolkit — Coins: 🪙 ${S.coins}`, `
+    <div style="display:grid; gap:10px;">
+      <div class="card-dark" style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        <div><strong>⚡ Kinetic Thrusters</strong><div style="font-size:12px; color:#cbd5e1;">+45% movement speed across all worlds for 45 seconds.</div></div>
+        <button class="btn btn-gold btn-sm" ${S.coins >= 40 ? '' : 'disabled'} onclick="buyTool('thrusters',40)">40 Coins</button>
+      </div>
+      <div class="card-dark" style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        <div><strong>🔍 Bridge Integrity Scanner</strong><div style="font-size:12px; color:#cbd5e1;">Reveals structural stability tags on Pillar 2 bridges.</div></div>
+        ${S.toolkit.bridgeScanner ? `<span style="color:#10b981; font-weight:700;">Active ✓</span>` : `<button class="btn btn-gold btn-sm" ${S.coins >= 60 ? '' : 'disabled'} onclick="buyTool('bridge',60)">60 Coins</button>`}
+      </div>
+      <div class="card-dark" style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        <div><strong>📡 Garden Safe-Path Glow</strong><div style="font-size:12px; color:#cbd5e1;">Brightly outlines all solid Future-Skill tiles in Pillar 3 for 60s.</div></div>
+        <button class="btn btn-gold btn-sm" ${S.coins >= 50 ? '' : 'disabled'} onclick="buyTool('glow',50)">50 Coins</button>
+      </div>
+    </div>
+  `);
+}
+
+function buyTool(id, cost) {
+  if (S.coins < cost) return;
+  S.coins -= cost; SFX.pickup();
+  if (id === 'thrusters') { S.toolkit.thrustersUntil = Date.now() + 45000; toast('⚡ Kinetic Thrusters engaged for 45s!', '#f59e0b'); }
+  if (id === 'bridge') { S.toolkit.bridgeScanner = true; toast('🔍 Bridge Integrity Scanner unlocked!', '#10b981'); }
+  if (id === 'glow') { S.toolkit.gardenGlowUntil = Date.now() + 60000; toast('📡 Garden Safe-Path Glow active for 60s!', '#10b981'); }
+  saveGame(); updateHud(); openToolkit();
+}
+
+function openCodex() {
+  openModal('TCS 3×5 Codex — Three Sets of Five', `
+    <div class="grid-3">
+      ${THREE_SETS_OF_FIVE.map((s) => `
+        <div class="card-dark">
+          <div style="font-weight:800; color:${s.color}; margin-bottom:8px; font-size:13px;">${s.title}</div>
+          ${s.items.map((it) => `<div style="font-size:12px; color:#e2e8f0; margin-bottom:6px; line-height:1.4;">• ${it}</div>`).join('')}
+        </div>
+      `).join('')}
+    </div>
+  `);
+}
+
+function openHall() {
+  const total = [1, 2, 3, 4, 5].reduce((a, k) => a + S.pillarScores[k], 0);
+  const allDone = [1, 2, 3, 4, 5].every((k) => S.completedPillars[k]);
+  const achs = [
+    ['transformation_explorer', '🧭 Transformation Explorer', 'Entered the TCS Grand Concourse'],
+    ['innovation_hunter', '💎 Innovation Hunter', 'Mastered Pillar 1 AI Foundry Lab'],
+    ['fast_learner', '⚡ Fast Learner', 'Scored ≥85 in a Pillar Challenge'],
+    ['master_architect', '👑 Master Architect', 'Mastered all 5 Pillars']
+  ];
+  openModal('🏆 Hall of Achievements & Cumulative Evaluation', `
+    <div class="grid-3" style="margin-bottom:12px;">
+      <div class="card-dark"><div style="font-size:11px; color:#94a3b8;">Cumulative Score</div><div style="font-size:21px; font-weight:800; color:#10b981;">${total} / 1000</div></div>
+      <div class="card-dark"><div style="font-size:11px; color:#94a3b8;">Rank &amp; XP</div><div style="font-size:20px; font-weight:800; color:#38bdf8;">${getRank()} · ${S.xp} XP</div></div>
+      <div class="card-dark"><div style="font-size:11px; color:#94a3b8;">AI Leadership Style</div><div style="font-size:21px; font-weight:800; color:#fde68a;">${getDominantStyle()}</div></div>
+    </div>
+    <div class="grid-3" style="margin-bottom:12px;">
+      ${[1, 2, 3, 4, 5].map((pid) => {
+        const r = PILLAR_REWARDS[pid], on = S.completedPillars[pid];
+        return `<div class="card-dark" style="opacity:${on ? 1 : 0.48}; border-color:${on ? '#10b981' : '#334155'};">
+          <div style="font-size:10.5px; color:#7dd3fc;">PILLAR ${pid}</div>
+          <div style="font-weight:700; font-size:13.5px;">🏆 ${r.badge}</div>
+          <div style="font-size:12px; color:#cbd5e1;">Artifact: ${r.artifact}</div>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="grid-2" style="margin-bottom:14px;">
+      ${achs.map(([id, t, d]) => `<div class="card-dark" style="opacity:${S.achievements.includes(id) ? 1 : 0.45};"><strong>${t}</strong><div style="font-size:11.5px; color:#cbd5e1;">${d}</div></div>`).join('')}
+    </div>
+    <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+      <button class="btn" onclick="closeModal()">Free Roam 3D Campus →</button>
+      <button class="btn btn-gold" ${allDone ? '' : 'disabled'} onclick="downloadCertificatePNG()">
+        ${allDone ? '⬇ Download Certificate (PNG)' : 'Master All 5 Pillars to Unlock Certificate'}
+      </button>
+    </div>
+  `);
+}
+
+function downloadCertificatePNG() {
+  const c = document.createElement('canvas');
+  c.width = 1400; c.height = 920;
+  const ctx = c.getContext('2d');
+  const total = [1, 2, 3, 4, 5].reduce((a, k) => a + S.pillarScores[k], 0);
+  const g = ctx.createLinearGradient(0, 0, 1400, 920);
+  g.addColorStop(0, '#071029'); g.addColorStop(0.5, '#0f1e42'); g.addColorStop(1, '#060c20');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 1400, 920);
+
+  ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 8; ctx.strokeRect(26, 26, 1348, 868);
+  ctx.strokeStyle = 'rgba(6,230,255,0.45)'; ctx.lineWidth = 2; ctx.strokeRect(44, 44, 1312, 832);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#06e6ff'; ctx.font = 'bold 21px sans-serif';
+  ctx.fillText('TATA CONSULTANCY SERVICES · tcs^AI TRANSFORMATION QUEST 3D', 700, 102);
+  ctx.fillStyle = '#ffffff'; ctx.font = 'bold 46px sans-serif';
+  ctx.fillText('ARCHITECT OF TRANSFORMATION CERTIFICATE', 700, 166);
+  ctx.fillStyle = '#94a3b8'; ctx.font = '21px sans-serif';
+  ctx.fillText('Presented to', 700, 218);
+  ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 44px sans-serif';
+  ctx.fillText(S.playerName, 700, 276);
+  ctx.fillStyle = '#e2e8f0'; ctx.font = '21px sans-serif';
+  ctx.fillText(`${S.roleDisplay}  ·  Leadership Style: ${getDominantStyle()}  ·  Rank: ${getRank()}`, 700, 322);
+  ctx.fillStyle = '#7dd3fc'; ctx.font = 'bold 20px sans-serif';
+  ctx.fillText(`Cumulative Score: ${total}/1000  ·  ${S.xp} XP  ·  Three Sets of Five Mastery`, 700, 364);
+
+  THREE_SETS_OF_FIVE.forEach((set, idx) => {
+    const bx = 72 + idx * 424, by = 414, bw = 404, bh = 326;
+    ctx.fillStyle = 'rgba(15,23,42,0.88)'; ctx.fillRect(bx, by, bw, bh);
+    ctx.strokeStyle = set.color; ctx.lineWidth = 2.5; ctx.strokeRect(bx, by, bw, bh);
+    ctx.textAlign = 'left'; ctx.fillStyle = set.color; ctx.font = 'bold 17px sans-serif';
+    ctx.fillText(set.title, bx + 16, by + 34);
+    ctx.fillStyle = '#e2e8f0'; ctx.font = '13.5px sans-serif';
+    set.items.forEach((line, li) => ctx.fillText('• ' + line.split('—')[0].trim(), bx + 16, by + 76 + li * 48, bw - 32));
+  });
+
+  ctx.textAlign = 'left'; ctx.fillStyle = '#94a3b8'; ctx.font = '16px sans-serif';
+  ctx.fillText(`Issued: ${new Date().toLocaleDateString()}`, 72, 812);
+  ctx.fillText('Badges: Innovation Catalyst · Service Architect · Talent Builder · Value Creator · Ecosystem Orchestrator', 72, 842);
+  ctx.textAlign = 'right'; ctx.fillStyle = '#10b981'; ctx.font = 'bold 22px sans-serif';
+  ctx.fillText('★ CERTIFIED ARCHITECT OF TRANSFORMATION', 1328, 828);
+
+  const a = document.createElement('a');
+  a.download = `TCS_5_Pillars_Certificate_${S.playerName.replace(/\s+/g, '_')}.png`;
+  a.href = c.toDataURL('image/png');
+  a.click();
+  SFX.fanfare();
+  toast('Certificate PNG (1400×920) downloaded!', '#f59e0b');
+}
+
+window.addEventListener('resize', () => {
+  if (useWebGL && renderer && camera) {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  } else {
+    const c = document.querySelector('#renderHost canvas');
+    if (c) { c.width = window.innerWidth; c.height = window.innerHeight; }
+  }
+});
+
+bootEngine().then(() => requestAnimationFrame(loop));
+</script>
+</body>
+</html>
